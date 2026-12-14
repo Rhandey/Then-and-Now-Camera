@@ -1,0 +1,24 @@
+{
+  "name": "Then & Now Camera",
+  "short_name": "Then & Now",
+  "description": "Line up an old photograph with the live view in front of you.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#17221e",
+  "theme_color": "#17221e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

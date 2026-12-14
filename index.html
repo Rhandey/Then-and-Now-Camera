@@ -1,0 +1,1625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17221e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Then & Now">
+<title>Then &amp; Now Camera</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#131d19;
+  --surface:#1b2923;
+  --surface-2:#24352e;
+  --cream:#f7eddb;
+  --soft:#c2cfc3;
+  --gold:#f3c581;
+  --gold-ink:#1a1e18;
+  --line:#3b4d44;
+  --danger:#e07a68;
+  --radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;
+  height:100dvh;
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--cream);
+  font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  user-select:none;
+  -webkit-user-select:none;
+}
+button,input{font:inherit;color:inherit}
+button{
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  color:var(--cream);
+  border-radius:12px;
+  min-height:40px;
+  padding:6px 11px;
+  font-weight:600;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:background .15s,border-color .15s,opacity .15s,transform .08s;
+}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+button[aria-pressed="true"],.active-pill{
+  background:var(--gold);
+  color:var(--gold-ink);
+  border-color:transparent;
+}
+.primary{
+  background:var(--gold);
+  color:var(--gold-ink);
+  border-color:transparent;
+}
+[hidden]{display:none!important}
+
+/* App Shell: 3-Zone Zero-Scroll Layout */
+#app{
+  height:100dvh;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding-top:max(6px,env(safe-area-inset-top));
+  padding-bottom:max(8px,env(safe-area-inset-bottom));
+  padding-left:max(10px,env(safe-area-inset-left));
+  padding-right:max(10px,env(safe-area-inset-right));
+  gap:8px;
+  max-width:960px;
+  margin:0 auto;
+  position:relative;
+}
+
+/* Zone 1: Top Bar */
+#topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  min-height:42px;
+  position:relative;
+  z-index:20;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.brand img{
+  width:28px;
+  height:28px;
+  border-radius:7px;
+  object-fit:cover;
+  flex-shrink:0;
+}
+.brand h1{
+  font:600 1.08rem/1.1 Georgia,serif;
+  margin:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:var(--cream);
+}
+.top-tools{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex-shrink:0;
+}
+.top-tools button{
+  min-height:36px;
+  padding:4px 9px;
+  font-size:.83rem;
+  border-radius:10px;
+}
+
+/* Ratio Popover */
+#ratio-wrap{position:relative}
+#ratio-menu{
+  position:absolute;
+  top:calc(100% + 6px);
+  right:0;
+  width:236px;
+  background:rgba(23,34,30,.97);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:8px;
+  box-shadow:0 14px 36px rgba(0,0,0,.55);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:6px;
+  z-index:50;
+}
+#ratio-menu button{
+  min-height:38px;
+  font-size:.83rem;
+  justify-content:space-between;
+  padding:6px 10px;
+}
+#ratio-menu button span.r-tag{
+  font-size:.73rem;
+  opacity:.72;
+  font-weight:500;
+}
+#ratio-menu button[aria-checked="true"]{
+  background:var(--gold);
+  color:var(--gold-ink);
+  border-color:transparent;
+}
+#ratio-menu button[aria-checked="true"] span.r-tag{opacity:.85}
+
+/* Zone 2: Center Stage / Viewfinder */
+#stage{
+  min-height:0;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+#finder{
+  --fit:1.5;
+  position:relative;
+  background:radial-gradient(ellipse at center,#27362e,#0e1512);
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+  isolation:isolate;
+  touch-action:none;
+  width:100%;
+  height:100%;
+}
+#finder.align{cursor:grab}
+#finder.align:active{cursor:grabbing}
+#video,#sample{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transform-origin:center;
+}
+#sample{display:none}
+#overlay-clip{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+#overlay{
+  position:absolute;
+  left:50%;
+  top:50%;
+  max-width:none;
+  max-height:none;
+  pointer-events:none;
+  transform-origin:center;
+}
+#grid{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    linear-gradient(to right,transparent 33.3%,#ffffff66 33.3%,#ffffff66 calc(33.3% + 1px),transparent calc(33.3% + 1px),transparent 66.6%,#ffffff66 66.6%,#ffffff66 calc(66.6% + 1px),transparent calc(66.6% + 1px)),
+    linear-gradient(to bottom,transparent 33.3%,#ffffff66 33.3%,#ffffff66 calc(33.3% + 1px),transparent calc(33.3% + 1px),transparent 66.6%,#ffffff66 66.6%,#ffffff66 calc(66.6% + 1px),transparent calc(66.6% + 1px));
+}
+
+/* Split Wipe Divider */
+#split-line{
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:50%;
+  width:2px;
+  background:var(--gold);
+  box-shadow:0 0 8px rgba(0,0,0,.7);
+  z-index:8;
+  cursor:ew-resize;
+  touch-action:none;
+}
+#split-handle{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  background:var(--gold);
+  color:var(--gold-ink);
+  border:2px solid #131d19;
+  display:grid;
+  place-items:center;
+  font-size:14px;
+  font-weight:700;
+  box-shadow:0 3px 10px rgba(0,0,0,.55);
+}
+
+/* Floating Viewfinder Badges & Controls */
+#finder-badge{
+  position:absolute;
+  top:10px;
+  left:10px;
+  background:rgba(16,23,19,.8);
+  color:var(--cream);
+  padding:4px 9px;
+  border-radius:8px;
+  font-size:.76rem;
+  pointer-events:none;
+  z-index:10;
+  backdrop-filter:blur(6px);
+}
+#toast{
+  position:absolute;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(16,23,19,.9);
+  border:1px solid var(--line);
+  color:var(--cream);
+  padding:6px 12px;
+  border-radius:999px;
+  font-size:.82rem;
+  max-width:calc(100% - 24px);
+  text-align:center;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .22s;
+  z-index:15;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#toast.show{opacity:1}
+
+#zoom-pills{
+  position:absolute;
+  bottom:10px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:4px;
+  padding:3px;
+  background:rgba(16,23,19,.74);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  backdrop-filter:blur(8px);
+  z-index:10;
+}
+#zoom-pills button{
+  min-height:30px;
+  min-width:38px;
+  padding:2px 8px;
+  border:0;
+  border-radius:999px;
+  background:transparent;
+  font-size:.78rem;
+  color:var(--cream);
+}
+#zoom-pills button[aria-pressed="true"]{
+  background:var(--gold);
+  color:var(--gold-ink);
+}
+
+#peek-btn{
+  position:absolute;
+  bottom:10px;
+  right:10px;
+  width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  border-radius:50%;
+  background:rgba(16,23,19,.78);
+  border:1px solid rgba(255,255,255,.18);
+  color:var(--cream);
+  z-index:10;
+  backdrop-filter:blur(8px);
+}
+#peek-btn[aria-pressed="true"]{
+  background:var(--gold);
+  color:var(--gold-ink);
+  border-color:transparent;
+}
+
+/* Idle Placeholder */
+#placeholder{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:20px;
+  gap:10px;
+  background:radial-gradient(ellipse at center,rgba(35,51,43,.88),rgba(14,21,18,.94));
+  z-index:12;
+}
+#placeholder strong{
+  font:600 1.35rem/1.2 Georgia,serif;
+  color:var(--cream);
+}
+#placeholder p{
+  margin:0;
+  color:var(--soft);
+  font-size:.9rem;
+  max-width:300px;
+}
+.idle-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:4px;
+}
+.link-btn{
+  background:transparent;
+  border-color:transparent;
+  color:var(--soft);
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+/* Shutter Flash */
+#finder.flash::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:#fff;
+  pointer-events:none;
+  z-index:18;
+  animation:shutter .22s ease-out both;
+}
+@keyframes shutter{from{opacity:.42}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#finder.flash::after{animation:none;opacity:0}}
+
+/* Zone 3: Bottom Thumb Deck */
+#deck{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:8px 10px;
+  position:relative;
+  z-index:18;
+}
+.blend-row{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) 2.9rem;
+  align-items:center;
+  gap:8px;
+}
+.seg{
+  display:flex;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:2px;
+  gap:2px;
+}
+.seg button{
+  min-height:30px;
+  padding:3px 9px;
+  font-size:.8rem;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+}
+.seg button[aria-pressed="true"]{
+  background:var(--gold);
+  color:var(--gold-ink);
+}
+input[type="range"]{
+  width:100%;
+  accent-color:var(--gold);
+  margin:0;
+  cursor:pointer;
+}
+.val{
+  text-align:right;
+  font-size:.82rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--soft);
+}
+
+.shutter-row{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:8px;
+}
+.deck-side{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.deck-side.right{justify-content:flex-end}
+.thumb-btn{
+  padding:4px 9px 4px 5px;
+  min-height:44px;
+  font-size:.83rem;
+  max-width:100%;
+}
+.mini-thumb{
+  width:32px;
+  height:32px;
+  border-radius:8px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  object-fit:cover;
+  display:grid;
+  place-items:center;
+  color:var(--soft);
+  font-size:.75rem;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.mini-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge-count{
+  background:var(--gold);
+  color:var(--gold-ink);
+  font-size:.72rem;
+  font-weight:700;
+  padding:1px 6px;
+  border-radius:999px;
+  min-width:20px;
+  text-align:center;
+}
+
+#capture{
+  width:64px;
+  height:64px;
+  min-height:64px;
+  padding:0;
+  border-radius:50%;
+  background:var(--cream);
+  border:4px solid var(--gold);
+  box-shadow:inset 0 0 0 3px var(--bg);
+  position:relative;
+}
+#capture:disabled{
+  opacity:.35;
+}
+#capture:active:not(:disabled){
+  transform:scale(.92);
+}
+
+/* Floating Align Sheet */
+#align-sheet{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:calc(100% + 8px);
+  background:rgba(24,35,30,.97);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:12px;
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  z-index:30;
+}
+.sheet-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.sheet-head strong{font-size:.92rem;color:var(--cream)}
+.sl-row{
+  display:grid;
+  grid-template-columns:4.2rem 1fr 3rem;
+  align-items:center;
+  gap:8px;
+  font-size:.84rem;
+}
+.nudge-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.nudge-group{display:flex;gap:5px}
+.nudge-group button{min-width:42px;min-height:38px;padding:4px}
+
+/* Full-Screen Modals (Result & Filmstrip) */
+.modal{
+  position:fixed;
+  inset:0;
+  background:var(--bg);
+  z-index:60;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  gap:10px;
+}
+.modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.modal-head h2{
+  margin:0;
+  font:600 1.15rem Georgia,serif;
+}
+.modal-body{
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:auto;
+}
+.modal-body img{
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  border-radius:12px;
+  background:#0c120f;
+}
+.modal-foot{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-width:540px;
+  width:100%;
+  margin:0 auto;
+}
+.modal-actions{
+  display:flex;
+  gap:8px;
+}
+.modal-actions button{flex:1;min-height:46px}
+
+/* Filmstrip Grid */
+#gallery-grid{
+  width:100%;
+  max-width:860px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+  gap:10px;
+  align-content:start;
+  align-self:stretch;
+  padding:4px 0;
+}
+.shot-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  cursor:pointer;
+}
+.shot-card img{
+  width:100%;
+  aspect-ratio:4/3;
+  object-fit:cover;
+  border-radius:0;
+  display:block;
+}
+.shot-meta{
+  padding:6px 8px;
+  font-size:.76rem;
+  color:var(--soft);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.empty-gallery{
+  color:var(--soft);
+  text-align:center;
+  padding:32px 16px;
+}
+
+/* Compact Landscape Phone Layout */
+@media(orientation:landscape) and (max-height:540px){
+  #app{
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr) 178px;
+    gap:6px 10px;
+  }
+  #topbar{grid-column:1/-1;min-height:36px}
+  #stage{grid-column:1;grid-row:2}
+  #deck{
+    grid-column:2;
+    grid-row:2;
+    justify-content:space-between;
+    padding:8px;
+  }
+  .blend-row{
+    grid-template-columns:1fr auto;
+    gap:4px;
+  }
+  .blend-row .seg{grid-column:1}
+  .blend-row .val{grid-column:2}
+  .blend-row input{grid-column:1/-1}
+  .shutter-row{
+    grid-template-columns:1fr;
+    justify-items:center;
+    gap:6px;
+  }
+  .deck-side{width:100%;justify-content:center}
+  .deck-side.right{justify-content:center}
+  #align-sheet{
+    left:auto;
+    right:calc(100% + 10px);
+    bottom:0;
+    width:270px;
+  }
+}
+@media(max-width:420px){
+  .brand h1{font-size:.96rem}
+  .top-tools button{padding:4px 7px;font-size:.79rem}
+  .thumb-btn span.lbl{display:none}
+  .thumb-btn{padding:4px 6px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Zone 1: Top Bar -->
+  <header id="topbar">
+    <div class="brand">
+      <img src="favicon.png" alt="" onerror="this.style.display='none'">
+      <h1>Then &amp; Now</h1>
+    </div>
+    <div class="top-tools">
+      <div id="ratio-wrap">
+        <button id="ratio-btn" aria-haspopup="true" aria-expanded="false">3:2 ▾</button>
+        <div id="ratio-menu" role="menu" hidden>
+          <button role="menuitemradio" data-ratio="match" aria-checked="false" disabled>Match <span class="r-tag">Photo</span></button>
+          <button role="menuitemradio" data-ratio="3:2" aria-checked="true">3:2 <span class="r-tag">35mm</span></button>
+          <button role="menuitemradio" data-ratio="2:3" aria-checked="false">2:3 <span class="r-tag">Tall</span></button>
+          <button role="menuitemradio" data-ratio="4:3" aria-checked="false">4:3 <span class="r-tag">Print</span></button>
+          <button role="menuitemradio" data-ratio="3:4" aria-checked="false">3:4 <span class="r-tag">Portrait</span></button>
+          <button role="menuitemradio" data-ratio="1:1" aria-checked="false">1:1 <span class="r-tag">Square</span></button>
+          <button role="menuitemradio" data-ratio="5:4" aria-checked="false">5:4 <span class="r-tag">8×10</span></button>
+          <button role="menuitemradio" data-ratio="4:5" aria-checked="false">4:5 <span class="r-tag">Tall 8×10</span></button>
+          <button role="menuitemradio" data-ratio="16:9" aria-checked="false">16:9 <span class="r-tag">Wide</span></button>
+          <button role="menuitemradio" data-ratio="9:16" aria-checked="false">9:16 <span class="r-tag">Story</span></button>
+        </div>
+      </div>
+      <button id="grid-btn" aria-pressed="false" title="Rule of thirds grid">Grid</button>
+      <button id="autosave-btn" aria-pressed="false" title="Automatically save shots without opening preview">Auto-Save</button>
+      <button id="cam-toggle" title="Start or stop camera">Start</button>
+    </div>
+  </header>
+
+  <!-- Zone 2: Center Stage -->
+  <main id="stage">
+    <div id="finder" aria-label="Camera viewfinder">
+      <video id="video" playsinline autoplay muted></video>
+      <img id="sample" alt="">
+      <div id="overlay-clip">
+        <img id="overlay" alt="" hidden>
+      </div>
+      <div id="grid" hidden></div>
+      <div id="split-line" hidden aria-label="Split comparison divider">
+        <div id="split-handle">↔</div>
+      </div>
+      <span id="finder-badge" hidden></span>
+      <div id="toast" role="status" aria-live="polite"></div>
+
+      <div id="zoom-pills" hidden role="group" aria-label="Camera zoom">
+        <button data-zoom="1" aria-pressed="true">1×</button>
+        <button data-zoom="1.5" aria-pressed="false">1.5×</button>
+        <button data-zoom="2" aria-pressed="false">2×</button>
+        <button data-zoom="3" aria-pressed="false">3×</button>
+      </div>
+
+      <button id="peek-btn" hidden aria-pressed="false" aria-label="Hold to peek or tap to hide overlay" title="Hold to peek, tap to hide overlay">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+
+      <div id="placeholder">
+        <strong>Match the Same Spot</strong>
+        <p>Load an old photograph, then line it up with the live camera view.</p>
+        <div class="idle-actions">
+          <button id="start-main" class="primary">Start Camera</button>
+          <button id="import-main">Choose Old Photo</button>
+        </div>
+        <button id="demo-btn" class="link-btn">Try a Sample Scene</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Zone 3: Thumb Deck -->
+  <footer id="deck">
+    <div id="align-sheet" hidden>
+      <div class="sheet-head">
+        <strong>Fine Alignment</strong>
+        <button id="close-align" style="min-height:30px;padding:2px 9px;font-size:.8rem">Done</button>
+      </div>
+      <div class="sl-row">
+        <label for="zoom-range">Zoom</label>
+        <input id="zoom-range" type="range" min="1" max="4" step="0.05" value="1">
+        <span id="zoom-val" class="val">1.0×</span>
+      </div>
+      <div class="sl-row">
+        <label for="scale">Scale</label>
+        <input id="scale" type="range" min="25" max="350" value="100" disabled>
+        <span id="sv" class="val">100%</span>
+      </div>
+      <div class="sl-row">
+        <label for="angle">Rotate</label>
+        <input id="angle" type="range" min="-180" max="180" value="0" disabled>
+        <span id="av" class="val">0°</span>
+      </div>
+      <div class="nudge-row">
+        <div class="nudge-group">
+          <button data-x="-6" aria-label="Move left" disabled>←</button>
+          <button data-y="-6" aria-label="Move up" disabled>↑</button>
+          <button data-y="6" aria-label="Move down" disabled>↓</button>
+          <button data-x="6" aria-label="Move right" disabled>→</button>
+        </div>
+        <button id="reset-btn" style="min-height:38px;font-size:.82rem" disabled>Reset</button>
+      </div>
+    </div>
+
+    <div class="blend-row">
+      <div class="seg" role="group" aria-label="Comparison mode">
+        <button id="mode-fade" aria-pressed="true">Fade</button>
+        <button id="mode-split" aria-pressed="false">Split</button>
+      </div>
+      <input id="blend" type="range" min="0" max="100" value="45" aria-label="Overlay opacity or split position" disabled>
+      <output id="blend-val" class="val" for="blend">45%</output>
+    </div>
+
+    <div class="shutter-row">
+      <div class="deck-side">
+        <button id="import-btn" class="thumb-btn" title="Choose old photo">
+          <span class="mini-thumb" id="old-thumb">+</span>
+          <span class="lbl">Old Photo</span>
+        </button>
+        <input id="file" type="file" accept="image/*" hidden>
+      </div>
+
+      <button id="capture" aria-label="Take photo" disabled></button>
+
+      <div class="deck-side right">
+        <button id="align-btn" aria-expanded="false" title="Fine alignment and zoom">Align</button>
+        <button id="filmstrip-btn" class="thumb-btn" title="Saved shots">
+          <span class="mini-thumb" id="film-thumb">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          </span>
+          <span class="badge-count" id="film-count" hidden>0</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- Result Preview Modal -->
+<section id="result-modal" class="modal" hidden aria-label="Captured photo">
+  <div class="modal-head">
+    <h2 id="result-title">Your New Photo</h2>
+    <button id="result-close">Back</button>
+  </div>
+  <div class="modal-body">
+    <img id="result-img" alt="Captured photo">
+  </div>
+  <div class="modal-foot">
+    <div class="seg" id="export-seg" style="justify-content:center" hidden>
+      <button id="view-clean" aria-pressed="true" style="flex:1">Clean Photo</button>
+      <button id="view-compare" aria-pressed="false" style="flex:1">Then &amp; Now</button>
+    </div>
+    <div class="modal-actions">
+      <button id="delete-shot" style="flex:0 0 auto;color:var(--danger)" hidden>Delete</button>
+      <button id="save-shot" class="primary">Save or Share Photo</button>
+    </div>
+  </div>
+</section>
+
+<!-- Filmstrip Gallery Modal -->
+<section id="gallery-modal" class="modal" hidden aria-label="Saved filmstrip">
+  <div class="modal-head">
+    <h2>Filmstrip</h2>
+    <div style="display:flex;gap:6px">
+      <button id="clear-gallery" style="color:var(--danger);font-size:.82rem" hidden>Clear All</button>
+      <button id="gallery-close">Close</button>
+    </div>
+  </div>
+  <div class="modal-body" style="align-items:flex-start">
+    <div id="gallery-grid"></div>
+  </div>
+  <div class="modal-foot">
+    <p style="margin:0;text-align:center;font-size:.8rem;color:var(--soft)">Stored privately on this device. Tap any photo to compare or save to Photos.</p>
+  </div>
+</section>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const v = $('video'), ref = $('overlay'), refClip = $('overlay-clip'), frame = $('finder'), stage = $('stage'), sample = $('sample');
+
+const RATIOS = {
+  '3:2': 3/2, '2:3': 2/3,
+  '4:3': 4/3, '3:4': 3/4,
+  '1:1': 1,
+  '5:4': 5/4, '4:5': 4/5,
+  '16:9': 16/9, '9:16': 9/16
+};
+
+let stream = null, videoTrack = null, hwZoomCap = null;
+let refURL = null, refRatio = null;
+let currentRatioKey = '3:2';
+let blendMode = 'fade'; // 'fade' | 'split'
+let opacityVal = 45, splitVal = 50;
+let dx = 0, dy = 0, zoomVal = 1;
+let overlayHidden = false, peeking = false;
+let isDemo = false, loading = false;
+let autoSave = localStorage.getItem('tn_autosave') === '1';
+
+// Active result state
+let activeShot = null; // { id?, cleanBlob, compareBlob?, cleanURL, compareURL?, filename, createdAt }
+let activeExportView = 'clean';
+
+const pointers = new Map();
+let toastTimer = null;
+
+function toast(msg, ms = 2400){
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// Built-in Sample SVG Scene
+const sceneSVG = old => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">' +
+  '<rect width="900" height="600" fill="' + (old ? '#a29176' : '#7ea0a2') + '"/>' +
+  '<path d="M0 415L235 325 687 330 900 395V600H0Z" fill="' + (old ? '#6d5c48' : '#556340') + '"/>' +
+  '<path d="M150 600L387 430 530 430 782 600Z" fill="' + (old ? '#b5a181' : '#b8ae90') + '"/>' +
+  '<g transform="' + (old ? 'translate(-28 14) rotate(-3.5 450 320)' : '') + '">' +
+  '<path d="M244 285L442 165 663 285Z" fill="#342d28"/>' +
+  '<path d="M272 285H635V445H272Z" fill="' + (old ? '#c4b393' : '#dfd2ae') + '"/>' +
+  '<path d="M426 340H473V445H426Z" fill="#4a3930"/>' +
+  '<path d="M311 320H368V378H311Z M540 320H597V378H540Z" fill="#535b52"/>' +
+  '<path d="M339 320V378 M568 320V378 M311 349H368 M540 349H597" stroke="#d9cdaf" stroke-width="4"/>' +
+  '<path d="M571 240V198H600V258" fill="#695343"/>' +
+  '</g>' +
+  '<path d="M65 442L102 345 128 385 151 325 197 443Z" fill="' + (old ? '#494e3c' : '#334d37') + '"/>' +
+  '</svg>'
+);
+
+function getAspect(){
+  if (currentRatioKey === 'match' && refRatio) return refRatio;
+  return RATIOS[currentRatioKey] || 1.5;
+}
+
+// Fit viewfinder cleanly inside #stage without ever scrolling
+function sizeFinder(){
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  if (!sw || !sh) return;
+  const r = getAspect();
+  let fw = sw, fh = sw / r;
+  if (fh > sh) { fh = sh; fw = sh * r; }
+  frame.style.width = Math.floor(fw) + 'px';
+  frame.style.height = Math.floor(fh) + 'px';
+  align();
+}
+
+function align(){
+  const w = frame.clientWidth, h = frame.clientHeight;
+  if (ref.naturalWidth && w && h) {
+    const fit = Math.min(w / ref.naturalWidth, h / ref.naturalHeight);
+    ref.style.width = (ref.naturalWidth * fit) + 'px';
+    ref.style.height = (ref.naturalHeight * fit) + 'px';
+  }
+  const hiddenNow = overlayHidden || peeking;
+  if (blendMode === 'split') {
+    ref.style.opacity = hiddenNow ? 0 : 1;
+    refClip.style.clipPath = `inset(0 ${100 - splitVal}% 0 0)`;
+    $('split-line').hidden = ref.hidden || hiddenNow;
+    $('split-line').style.left = splitVal + '%';
+    $('blend-val').textContent = splitVal + '%';
+  } else {
+    ref.style.opacity = hiddenNow ? 0 : opacityVal / 100;
+    refClip.style.clipPath = 'none';
+    $('split-line').hidden = true;
+    $('blend-val').textContent = opacityVal + '%';
+  }
+  ref.style.transform = `translate(calc(-50% + ${dx * w}px),calc(-50% + ${dy * h}px)) rotate(${Number($('angle').value)}deg) scale(${Number($('scale').value) / 100})`;
+  $('sv').textContent = $('scale').value + '%';
+  $('av').textContent = $('angle').value + '°';
+}
+
+function resetAlign(){
+  dx = 0; dy = 0;
+  opacityVal = 45; splitVal = 50;
+  $('scale').value = 100;
+  $('angle').value = 0;
+  overlayHidden = false;
+  $('peek-btn').setAttribute('aria-pressed', 'false');
+  syncBlendUI();
+  align();
+}
+
+function syncBlendUI(){
+  $('mode-fade').setAttribute('aria-pressed', String(blendMode === 'fade'));
+  $('mode-split').setAttribute('aria-pressed', String(blendMode === 'split'));
+  $('blend').value = blendMode === 'fade' ? opacityVal : splitVal;
+  align();
+}
+
+function showRef(src, isUserPhoto = false){
+  ref.src = src;
+  ref.hidden = false;
+  frame.classList.add('align');
+  $('peek-btn').hidden = false;
+  for (const el of document.querySelectorAll('#blend,#scale,#angle,#reset-btn,.nudge-group button')) {
+    el.disabled = false;
+  }
+  const thumb = $('old-thumb');
+  thumb.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = src;
+  thumb.append(img);
+
+  ref.onload = () => {
+    if (ref.naturalWidth && ref.naturalHeight) {
+      refRatio = ref.naturalWidth / ref.naturalHeight;
+      const matchBtn = document.querySelector('[data-ratio="match"]');
+      matchBtn.disabled = false;
+      if (isUserPhoto) {
+        setRatio('match');
+      } else {
+        sizeFinder();
+      }
+    }
+  };
+  resetAlign();
+}
+
+// Zoom (Hardware if supported, else WYSIWYG digital zoom)
+async function applyZoom(z){
+  zoomVal = Math.max(1, Math.min(4, Math.round(z * 100) / 100));
+  $('zoom-range').value = zoomVal;
+  $('zoom-val').textContent = zoomVal.toFixed(1) + '×';
+  document.querySelectorAll('#zoom-pills button').forEach(b => {
+    const bz = Number(b.dataset.zoom);
+    b.setAttribute('aria-pressed', String(Math.abs(bz - zoomVal) < 0.08));
+  });
+
+  let usedHardware = false;
+  if (videoTrack && hwZoomCap) {
+    const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
+    try {
+      await videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+      // If user zoomed beyond hardware max, apply remaining digitally
+      const rem = zoomVal / clamped;
+      v.style.transform = rem > 1.01 ? `scale(${rem})` : '';
+      usedHardware = true;
+    } catch (_) {}
+  }
+  if (!usedHardware) {
+    const target = isDemo ? sample : v;
+    target.style.transform = zoomVal > 1.01 ? `scale(${zoomVal})` : '';
+  }
+}
+
+function getEffectiveDigitalZoom(){
+  if (isDemo) return zoomVal;
+  if (videoTrack && hwZoomCap) {
+    const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
+    return Math.max(1, zoomVal / clamped);
+  }
+  return zoomVal;
+}
+
+// Ratio Selector
+function setRatio(key){
+  currentRatioKey = key;
+  $('ratio-btn').textContent = (key === 'match' ? 'Match' : key) + ' ▾';
+  document.querySelectorAll('#ratio-menu button').forEach(b => {
+    b.setAttribute('aria-checked', String(b.dataset.ratio === key));
+  });
+  $('ratio-menu').hidden = true;
+  $('ratio-btn').setAttribute('aria-expanded', 'false');
+  sizeFinder();
+}
+
+$('ratio-btn').onclick = e => {
+  e.stopPropagation();
+  const open = $('ratio-menu').hidden;
+  $('ratio-menu').hidden = !open;
+  $('ratio-btn').setAttribute('aria-expanded', String(open));
+};
+document.querySelectorAll('#ratio-menu button').forEach(b => {
+  b.onclick = () => { if (!b.disabled) setRatio(b.dataset.ratio); };
+});
+document.addEventListener('click', e => {
+  if (!$('ratio-menu').hidden && !$('ratio-wrap').contains(e.target)) {
+    $('ratio-menu').hidden = true;
+    $('ratio-btn').setAttribute('aria-expanded', 'false');
+  }
+  if (!$('align-sheet').hidden && !$('align-sheet').contains(e.target) && e.target !== $('align-btn')) {
+    $('align-sheet').hidden = true;
+    $('align-btn').setAttribute('aria-expanded', 'false');
+  }
+});
+
+// Top bar toggles
+$('grid-btn').onclick = () => {
+  const on = $('grid').hidden;
+  $('grid').hidden = !on;
+  $('grid-btn').setAttribute('aria-pressed', String(on));
+};
+
+function syncAutoSaveUI(){
+  $('autosave-btn').setAttribute('aria-pressed', String(autoSave));
+}
+syncAutoSaveUI();
+$('autosave-btn').onclick = () => {
+  autoSave = !autoSave;
+  localStorage.setItem('tn_autosave', autoSave ? '1' : '0');
+  syncAutoSaveUI();
+  toast(autoSave ? 'Auto-Save on: shots save straight to Filmstrip & Downloads' : 'Auto-Save off: review each shot first');
+};
+
+// Camera lifecycle
+function stopCamera(){
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  videoTrack = null;
+  hwZoomCap = null;
+  v.srcObject = null;
+  v.style.transform = '';
+  sample.style.transform = '';
+  $('cam-toggle').textContent = 'Start';
+}
+
+function setViewMode(mode){
+  isDemo = mode === 'demo';
+  sample.style.display = isDemo ? 'block' : 'none';
+  $('placeholder').hidden = mode !== 'idle';
+  $('capture').disabled = mode === 'idle';
+  $('zoom-pills').hidden = mode === 'idle';
+  $('finder-badge').hidden = mode === 'idle';
+  $('finder-badge').textContent = isDemo ? 'Sample' : 'Live';
+  if (mode === 'idle') $('cam-toggle').textContent = 'Start';
+  else $('cam-toggle').textContent = 'Stop';
+}
+
+async function startCamera(silent = false){
+  if (loading) return;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (!silent) toast('Open this HTTPS link in Safari to use your camera.', 3500);
+    return;
+  }
+  loading = true;
+  $('cam-toggle').disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    videoTrack = stream.getVideoTracks()[0] || null;
+    const caps = videoTrack?.getCapabilities?.();
+    hwZoomCap = caps && typeof caps.zoom === 'object' ? caps.zoom : null;
+
+    if (isDemo && ref.src === sceneSVG(true)) {
+      ref.hidden = true;
+      frame.classList.remove('align');
+      $('peek-btn').hidden = true;
+      $('old-thumb').textContent = '+';
+      for (const el of document.querySelectorAll('#blend,#scale,#angle,#reset-btn,.nudge-group button')) el.disabled = true;
+    }
+    v.srcObject = stream;
+    await v.play();
+    setViewMode('live');
+    await applyZoom(1);
+    if (!silent) toast('Camera ready');
+  } catch (e) {
+    stopCamera();
+    setViewMode('idle');
+    if (!silent) {
+      toast(e.name === 'NotAllowedError'
+        ? 'Allow Camera in Safari Website Settings to auto-start.'
+        : 'Could not start camera. Close other camera apps and retry.', 3600);
+    }
+  } finally {
+    loading = false;
+    $('cam-toggle').disabled = false;
+  }
+}
+
+$('cam-toggle').onclick = () => {
+  if (stream || isDemo) {
+    stopCamera();
+    setViewMode('idle');
+    toast('Camera stopped');
+  } else {
+    startCamera(false);
+  }
+};
+$('start-main').onclick = () => startCamera(false);
+
+$('demo-btn').onclick = () => {
+  if (loading) return;
+  stopCamera();
+  sample.src = sceneSVG(false);
+  showRef(sceneSVG(true), false);
+  setViewMode('demo');
+  applyZoom(1);
+  toast('Sample loaded — drag the faded house to match');
+};
+
+// Old photo import
+const triggerImport = () => $('file').click();
+$('import-btn').onclick = triggerImport;
+$('import-main').onclick = triggerImport;
+
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const probe = new Image();
+  probe.onload = () => {
+    if (refURL) URL.revokeObjectURL(refURL);
+    refURL = url;
+    showRef(url, true);
+    toast('Old photo loaded — ratio matched');
+  };
+  probe.onerror = () => {
+    URL.revokeObjectURL(url);
+    toast('Could not open that image. Try JPEG or PNG.');
+  };
+  probe.src = url;
+  $('file').value = '';
+};
+
+// Blend & Align controls
+$('mode-fade').onclick = () => { blendMode = 'fade'; syncBlendUI(); };
+$('mode-split').onclick = () => { blendMode = 'split'; syncBlendUI(); };
+$('blend').oninput = e => {
+  if (blendMode === 'fade') opacityVal = Number(e.target.value);
+  else splitVal = Number(e.target.value);
+  align();
+};
+$('scale').oninput = align;
+$('angle').oninput = align;
+$('reset-btn').onclick = resetAlign;
+
+$('align-btn').onclick = e => {
+  e.stopPropagation();
+  const open = $('align-sheet').hidden;
+  $('align-sheet').hidden = !open;
+  $('align-btn').setAttribute('aria-expanded', String(open));
+};
+$('close-align').onclick = () => {
+  $('align-sheet').hidden = true;
+  $('align-btn').setAttribute('aria-expanded', 'false');
+};
+
+document.querySelectorAll('#zoom-pills button').forEach(b => {
+  b.onclick = () => applyZoom(Number(b.dataset.zoom));
+});
+$('zoom-range').oninput = e => applyZoom(Number(e.target.value));
+
+const nudge = (x, y) => {
+  if (!frame.clientWidth || !frame.clientHeight) return;
+  dx = Math.max(-1, Math.min(1, dx + x / frame.clientWidth));
+  dy = Math.max(-1, Math.min(1, dy + y / frame.clientHeight));
+  align();
+};
+document.querySelectorAll('[data-x],[data-y]').forEach(b => {
+  b.onclick = () => nudge(Number(b.dataset.x || 0), Number(b.dataset.y || 0));
+});
+
+// Hold-to-Peek / Tap-to-Toggle Eye Button
+let peekStart = 0, peekHeld = false;
+$('peek-btn').onpointerdown = e => {
+  e.stopPropagation();
+  peekStart = performance.now();
+  peekHeld = false;
+  if (!overlayHidden) {
+    peeking = true;
+    align();
+  }
+  $('peek-btn').setPointerCapture(e.pointerId);
+};
+$('peek-btn').onpointerup = $('peek-btn').onpointercancel = e => {
+  e.stopPropagation();
+  const elapsed = performance.now() - peekStart;
+  if (peeking) {
+    peeking = false;
+    if (elapsed < 260) {
+      overlayHidden = true;
+      $('peek-btn').setAttribute('aria-pressed', 'true');
+    }
+    align();
+  } else if (elapsed < 260) {
+    overlayHidden = !overlayHidden;
+    $('peek-btn').setAttribute('aria-pressed', String(overlayHidden));
+    align();
+  }
+};
+
+// Direct Split Line Dragging
+let draggingSplit = false;
+$('split-line').onpointerdown = e => {
+  e.stopPropagation();
+  draggingSplit = true;
+  $('split-line').setPointerCapture(e.pointerId);
+};
+$('split-line').onpointermove = e => {
+  if (!draggingSplit) return;
+  const rect = frame.getBoundingClientRect();
+  splitVal = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+  $('blend').value = splitVal;
+  align();
+};
+$('split-line').onpointerup = $('split-line').onpointercancel = () => { draggingSplit = false; };
+
+// 1-Finger Pan & 2-Finger Pinch + Twist Rotate on Viewfinder
+frame.onpointerdown = e => {
+  if (e.target.closest('#zoom-pills,#peek-btn,#split-line,#placeholder')) return;
+  if (ref.hidden || overlayHidden || pointers.size >= 2) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  frame.setPointerCapture(e.pointerId);
+};
+frame.onpointermove = e => {
+  const old = pointers.get(e.pointerId);
+  if (!old) return;
+  const cur = { x: e.clientX, y: e.clientY };
+  const otherEntry = [...pointers].find(([k]) => k !== e.pointerId);
+  if (otherEntry) {
+    const other = otherEntry[1];
+    const dBefore = Math.hypot(old.x - other.x, old.y - other.y);
+    const dAfter = Math.hypot(cur.x - other.x, cur.y - other.y);
+    if (dBefore > 6) {
+      const s = $('scale');
+      s.value = Math.max(25, Math.min(350, Math.round(Number(s.value) * (dAfter / dBefore))));
+      // Two-finger twist rotation
+      const aBefore = Math.atan2(old.y - other.y, old.x - other.x);
+      const aAfter = Math.atan2(cur.y - other.y, cur.x - other.x);
+      let deltaDeg = (aAfter - aBefore) * (180 / Math.PI);
+      if (deltaDeg > 180) deltaDeg -= 360;
+      if (deltaDeg < -180) deltaDeg += 360;
+      const a = $('angle');
+      let nextAngle = Number(a.value) + deltaDeg;
+      if (nextAngle > 180) nextAngle -= 360;
+      if (nextAngle < -180) nextAngle += 360;
+      a.value = Math.round(nextAngle);
+      nudge((cur.x - old.x) / 2, (cur.y - old.y) / 2);
+    }
+  } else {
+    nudge(cur.x - old.x, cur.y - old.y);
+  }
+  pointers.set(e.pointerId, cur);
+};
+frame.onpointerup = frame.onpointercancel = frame.onlostpointercapture = e => pointers.delete(e.pointerId);
+
+// IndexedDB Offline Filmstrip
+const DB_NAME = 'then_and_now_db', STORE = 'shots';
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(STORE)) {
+        req.result.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbAdd(record){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).add(record);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbAll(){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result.reverse());
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbDelete(id){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbClear(){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+let lastFilmThumbURL = null;
+async function refreshFilmstripBadge(){
+  try {
+    const items = await dbAll();
+    const countEl = $('film-count');
+    countEl.textContent = items.length;
+    countEl.hidden = items.length === 0;
+    if (items.length > 0) {
+      if (lastFilmThumbURL) URL.revokeObjectURL(lastFilmThumbURL);
+      lastFilmThumbURL = URL.createObjectURL(items[0].cleanBlob);
+      $('film-thumb').innerHTML = `<img src="${lastFilmThumbURL}" alt="">`;
+    } else {
+      $('film-thumb').innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+    }
+  } catch (_) {}
+}
+
+// Build Side-by-Side "Then & Now" Comparison Blob
+function makeCompareBlob(cleanCanvas){
+  return new Promise(resolve => {
+    if (ref.hidden || !ref.naturalWidth) return resolve(null);
+    const w = cleanCanvas.width, h = cleanCanvas.height;
+    const gap = Math.max(8, Math.round(w * 0.012));
+    const pad = Math.max(14, Math.round(w * 0.02));
+    const labelH = Math.max(28, Math.round(h * 0.055));
+    const out = document.createElement('canvas');
+    out.width = w * 2 + gap + pad * 2;
+    out.height = h + pad * 2 + labelH;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#17221e';
+    ctx.fillRect(0, 0, out.width, out.height);
+
+    // Draw old photo fitted into left frame with same aspect
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad, pad, w, h);
+    ctx.clip();
+    ctx.fillStyle = '#0e1512';
+    ctx.fillRect(pad, pad, w, h);
+    const scale = Math.max(w / ref.naturalWidth, h / ref.naturalHeight);
+    const rw = ref.naturalWidth * scale, rh = ref.naturalHeight * scale;
+    ctx.drawImage(ref, pad + (w - rw) / 2, pad + (h - rh) / 2, rw, rh);
+    ctx.restore();
+
+    // Draw new photo on right
+    ctx.drawImage(cleanCanvas, pad + w + gap, pad, w, h);
+
+    // Subtle Georgia labels
+    ctx.fillStyle = '#f3c581';
+    ctx.font = `600 ${Math.round(labelH * 0.56)}px Georgia, serif`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const ty = pad + h + labelH / 2 + 2;
+    ctx.fillText('Then', pad + w / 2, ty);
+    ctx.fillText('Now', pad + w + gap + w / 2, ty);
+
+    out.toBlob(b => resolve(b), 'image/jpeg', 0.93);
+  });
+}
+
+function triggerDownload(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// Capture Shutter
+$('capture').onclick = async () => {
+  const demo = isDemo;
+  const src = demo ? sample : v;
+  const sw = demo ? src.naturalWidth : v.videoWidth;
+  const sh = demo ? src.naturalHeight : v.videoHeight;
+  if (!sw || !sh) { toast('Preview still loading…'); return; }
+
+  $('capture').disabled = true;
+  frame.classList.remove('flash');
+  requestAnimationFrame(() => {
+    frame.classList.add('flash');
+    setTimeout(() => frame.classList.remove('flash'), 240);
+  });
+
+  const ratio = getAspect();
+  const dz = getEffectiveDigitalZoom();
+  const baseW = Math.min(sw, sh * ratio);
+  const baseH = baseW / ratio;
+  const cw = baseW / dz;
+  const ch = baseH / dz;
+
+  const c = document.createElement('canvas');
+  c.width = Math.round(baseW);
+  c.height = Math.round(baseH);
+  c.getContext('2d').drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+
+  const cleanBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.94));
+  $('capture').disabled = !stream && !isDemo;
+  if (!cleanBlob) { toast('Could not capture frame'); return; }
+
+  const compareBlob = await makeCompareBlob(c);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const filename = (demo ? 'then-and-now-sample-' : 'rephoto-') + stamp + '.jpg';
+
+  let savedId = null;
+  try {
+    savedId = await dbAdd({
+      cleanBlob,
+      compareBlob,
+      filename,
+      createdAt: Date.now()
+    });
+    refreshFilmstripBadge();
+  } catch (_) {}
+
+  if (autoSave) {
+    triggerDownload(cleanBlob, filename);
+    toast('Saved to Filmstrip & Downloads');
+  } else {
+    openResultModal({ id: savedId, cleanBlob, compareBlob, filename, createdAt: Date.now() });
+  }
+};
+
+// Result Modal
+function revokeActiveShot(){
+  if (!activeShot) return;
+  if (activeShot.cleanURL) URL.revokeObjectURL(activeShot.cleanURL);
+  if (activeShot.compareURL) URL.revokeObjectURL(activeShot.compareURL);
+  activeShot = null;
+}
+
+function openResultModal(item){
+  revokeActiveShot();
+  activeShot = {
+    ...item,
+    cleanURL: URL.createObjectURL(item.cleanBlob),
+    compareURL: item.compareBlob ? URL.createObjectURL(item.compareBlob) : null
+  };
+  activeExportView = 'clean';
+  $('export-seg').hidden = !activeShot.compareURL;
+  $('delete-shot').hidden = item.id == null;
+  syncResultView();
+  $('result-modal').hidden = false;
+}
+
+function syncResultView(){
+  if (!activeShot) return;
+  const isCompare = activeExportView === 'compare' && activeShot.compareURL;
+  $('view-clean').setAttribute('aria-pressed', String(!isCompare));
+  $('view-compare').setAttribute('aria-pressed', String(isCompare));
+  $('result-title').textContent = isCompare ? 'Then & Now' : 'Your New Photo';
+  $('result-img').src = isCompare ? activeShot.compareURL : activeShot.cleanURL;
+}
+
+$('view-clean').onclick = () => { activeExportView = 'clean'; syncResultView(); };
+$('view-compare').onclick = () => { activeExportView = 'compare'; syncResultView(); };
+$('result-close').onclick = () => {
+  $('result-modal').hidden = true;
+  revokeActiveShot();
+};
+
+$('save-shot').onclick = async () => {
+  if (!activeShot) return;
+  const isCompare = activeExportView === 'compare' && activeShot.compareBlob;
+  const blob = isCompare ? activeShot.compareBlob : activeShot.cleanBlob;
+  const name = isCompare ? activeShot.filename.replace(/\.jpg$/, '-then-and-now.jpg') : activeShot.filename;
+  const file = new File([blob], name, { type: 'image/jpeg' });
+  const data = { files: [file] };
+  if (navigator.share && navigator.canShare?.(data)) {
+    try { await navigator.share(data); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  triggerDownload(blob, name);
+  toast('Saved to Downloads');
+};
+
+$('delete-shot').onclick = async () => {
+  if (!activeShot || activeShot.id == null) return;
+  await dbDelete(activeShot.id);
+  $('result-modal').hidden = true;
+  revokeActiveShot();
+  refreshFilmstripBadge();
+  if (!$('gallery-modal').hidden) renderGallery();
+  toast('Photo removed');
+};
+
+// Filmstrip Gallery Modal
+let galleryURLs = [];
+function clearGalleryURLs(){
+  galleryURLs.forEach(u => URL.revokeObjectURL(u));
+  galleryURLs = [];
+}
+
+async function renderGallery(){
+  clearGalleryURLs();
+  const grid = $('gallery-grid');
+  grid.innerHTML = '';
+  const items = await dbAll();
+  $('clear-gallery').hidden = items.length === 0;
+  if (!items.length) {
+    grid.innerHTML = '<div class="empty-gallery" style="grid-column:1/-1">No saved shots yet. Snap a photo and it will appear here automatically.</div>';
+    return;
+  }
+  for (const item of items) {
+    const url = URL.createObjectURL(item.cleanBlob);
+    galleryURLs.push(url);
+    const card = document.createElement('div');
+    card.className = 'shot-card';
+    const d = new Date(item.createdAt);
+    const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    card.innerHTML = `<img src="${url}" alt="Saved photo"><div class="shot-meta"><span>${timeStr}</span><span>${item.compareBlob ? 'Then & Now' : 'Clean'}</span></div>`;
+    card.onclick = () => openResultModal(item);
+    grid.append(card);
+  }
+}
+
+$('filmstrip-btn').onclick = async () => {
+  await renderGallery();
+  $('gallery-modal').hidden = false;
+};
+$('gallery-close').onclick = () => {
+  $('gallery-modal').hidden = true;
+  clearGalleryURLs();
+};
+$('clear-gallery').onclick = async () => {
+  await dbClear();
+  refreshFilmstripBadge();
+  renderGallery();
+  toast('Filmstrip cleared');
+};
+
+// Resize & Lifecycle
+new ResizeObserver(sizeFinder).observe(stage);
+window.addEventListener('orientationchange', () => setTimeout(sizeFinder, 120));
+window.addEventListener('pagehide', () => { stopCamera(); setViewMode('idle'); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    $('ratio-menu').hidden = true;
+    $('align-sheet').hidden = true;
+    if (!$('result-modal').hidden) $('result-close').click();
+    else if (!$('gallery-modal').hidden) $('gallery-close').click();
+  }
+});
+
+// Boot: size viewfinder, load filmstrip count, and silently auto-start camera on HTTPS
+sizeFinder();
+refreshFilmstripBadge();
+if (window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
+  startCamera(true);
+}
+</script>
+</body>
+</html>
