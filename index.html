@@ -21,6 +21,7 @@
   --cream:#f7eddb;
   --soft:#c2cfc3;
   --gold:#f3c581;
+  --gold-deep:#c9964c;
   --gold-ink:#1a1e18;
   --line:#3b4d44;
   --danger:#e07a68;
@@ -55,7 +56,7 @@ button{
 }
 button:active:not(:disabled){transform:scale(.97)}
 button:disabled{opacity:.42;cursor:default}
-button:focus-visible,input:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+button:focus-visible,input:focus-visible,.game-slider:focus-visible{outline:2.5px solid var(--gold);outline-offset:3px}
 button[aria-pressed="true"],.active-pill{
   background:var(--gold);
   color:var(--gold-ink);
@@ -74,7 +75,7 @@ button[aria-pressed="true"],.active-pill{
   display:grid;
   grid-template-rows:auto minmax(0,1fr) auto;
   padding-top:max(6px,env(safe-area-inset-top));
-  padding-bottom:max(8px,env(safe-area-inset-bottom));
+  padding-bottom:max(6px,env(safe-area-inset-bottom));
   padding-left:max(10px,env(safe-area-inset-left));
   padding-right:max(10px,env(safe-area-inset-right));
   gap:8px;
@@ -89,7 +90,7 @@ button[aria-pressed="true"],.active-pill{
   align-items:center;
   justify-content:space-between;
   gap:6px;
-  min-height:42px;
+  min-height:40px;
   position:relative;
   z-index:20;
 }
@@ -201,6 +202,7 @@ button[aria-pressed="true"],.active-pill{
   inset:0;
   pointer-events:none;
   overflow:hidden;
+  will-change:clip-path;
 }
 #overlay{
   position:absolute;
@@ -210,6 +212,7 @@ button[aria-pressed="true"],.active-pill{
   max-height:none;
   pointer-events:none;
   transform-origin:center;
+  will-change:transform,opacity;
 }
 #grid{
   position:absolute;
@@ -232,6 +235,7 @@ button[aria-pressed="true"],.active-pill{
   z-index:8;
   cursor:ew-resize;
   touch-action:none;
+  will-change:left;
 }
 #split-handle{
   position:absolute;
@@ -394,51 +398,13 @@ button[aria-pressed="true"],.active-pill{
 #deck{
   display:flex;
   flex-direction:column;
-  gap:8px;
+  gap:10px;
   background:var(--surface);
   border:1px solid var(--line);
-  border-radius:16px;
-  padding:8px 10px;
+  border-radius:18px;
+  padding:10px 12px 8px;
   position:relative;
   z-index:18;
-}
-.blend-row{
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr) 2.9rem;
-  align-items:center;
-  gap:8px;
-}
-.seg{
-  display:flex;
-  background:var(--bg);
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:2px;
-  gap:2px;
-}
-.seg button{
-  min-height:30px;
-  padding:3px 9px;
-  font-size:.8rem;
-  border:0;
-  border-radius:8px;
-  background:transparent;
-}
-.seg button[aria-pressed="true"]{
-  background:var(--gold);
-  color:var(--gold-ink);
-}
-input[type="range"]{
-  width:100%;
-  accent-color:var(--gold);
-  margin:0;
-  cursor:pointer;
-}
-.val{
-  text-align:right;
-  font-size:.82rem;
-  font-variant-numeric:tabular-nums;
-  color:var(--soft);
 }
 
 .shutter-row{
@@ -486,9 +452,9 @@ input[type="range"]{
 }
 
 #capture{
-  width:64px;
-  height:64px;
-  min-height:64px;
+  width:62px;
+  height:62px;
+  min-height:62px;
   padding:0;
   border-radius:50%;
   background:var(--cream);
@@ -496,11 +462,180 @@ input[type="range"]{
   box-shadow:inset 0 0 0 3px var(--bg);
   position:relative;
 }
-#capture:disabled{
-  opacity:.35;
+#capture:disabled{opacity:.35}
+#capture:active:not(:disabled){transform:scale(.92)}
+
+/* Lower Game-Style Smooth Slider Row */
+.blend-row{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) 2.8rem;
+  align-items:center;
+  gap:10px;
+  padding-top:4px;
+  border-top:1px solid rgba(255,255,255,.06);
 }
-#capture:active:not(:disabled){
-  transform:scale(.92);
+.seg{
+  display:flex;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:2px;
+  gap:2px;
+}
+.seg button{
+  min-height:32px;
+  padding:3px 10px;
+  font-size:.8rem;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+}
+.seg button[aria-pressed="true"]{
+  background:var(--gold);
+  color:var(--gold-ink);
+}
+.val{
+  text-align:right;
+  font-size:.83rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--soft);
+  font-weight:600;
+}
+
+/* Custom Game-Style Smooth Scrubber */
+.game-slider{
+  position:relative;
+  height:44px;
+  display:flex;
+  align-items:center;
+  touch-action:none;
+  cursor:pointer;
+  padding:0 12px;
+  border-radius:12px;
+}
+.game-slider[aria-disabled="true"]{
+  opacity:.38;
+  pointer-events:none;
+}
+.gs-track{
+  position:relative;
+  width:100%;
+  height:10px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#0c1411,#15211c);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.06);
+  overflow:visible;
+}
+.gs-mid{
+  position:absolute;
+  left:50%;
+  top:2px;
+  bottom:2px;
+  width:2px;
+  transform:translateX(-50%);
+  background:rgba(247,237,219,.22);
+  border-radius:1px;
+  pointer-events:none;
+}
+.gs-fill{
+  position:absolute;
+  inset:0;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--gold-deep),var(--gold));
+  transform-origin:left center;
+  transform:scaleX(.45);
+  will-change:transform;
+  box-shadow:0 0 8px rgba(243,197,129,.22);
+}
+.gs-thumb{
+  position:absolute;
+  top:50%;
+  left:0;
+  width:24px;
+  height:24px;
+  margin-top:-12px;
+  margin-left:-12px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff8ec,var(--gold));
+  border:2px solid #16221d;
+  box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 0 rgba(243,197,129,.32);
+  will-change:transform;
+  transition:box-shadow .16s ease,width .16s ease,height .16s ease,margin .16s ease;
+  pointer-events:none;
+}
+.game-slider.dragging .gs-thumb{
+  width:28px;
+  height:28px;
+  margin-top:-14px;
+  margin-left:-14px;
+  box-shadow:0 4px 12px rgba(0,0,0,.6),0 0 0 7px rgba(243,197,129,.18);
+}
+.gs-bubble{
+  position:absolute;
+  bottom:calc(100% + 6px);
+  left:0;
+  transform:translateX(-50%) translateY(4px) scale(.92);
+  background:#111a16;
+  color:var(--gold);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:2px 7px;
+  font-size:.76rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .14s ease,transform .14s ease;
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+  will-change:left,opacity,transform;
+}
+.game-slider.dragging .gs-bubble{
+  opacity:1;
+  transform:translateX(-50%) translateY(0) scale(1);
+}
+
+/* Smooth Range Styling for Align Sheet Sliders */
+input[type="range"].smooth-range{
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+  height:32px;
+  background:transparent;
+  margin:0;
+  cursor:pointer;
+}
+input[type="range"].smooth-range::-webkit-slider-runnable-track{
+  height:7px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#0c1411,#15211c);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.65);
+}
+input[type="range"].smooth-range::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff8ec,var(--gold));
+  border:2px solid #16221d;
+  margin-top:-6.5px;
+  box-shadow:0 2px 6px rgba(0,0,0,.5);
+  transition:transform .12s ease;
+}
+input[type="range"].smooth-range:active::-webkit-slider-thumb{
+  transform:scale(1.18);
+}
+input[type="range"].smooth-range::-moz-range-track{
+  height:7px;
+  border-radius:999px;
+  background:#0f1814;
+}
+input[type="range"].smooth-range::-moz-range-thumb{
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:var(--gold);
+  border:2px solid #16221d;
 }
 
 /* Floating Align Sheet */
@@ -638,7 +773,7 @@ input[type="range"]{
 @media(orientation:landscape) and (max-height:540px){
   #app{
     grid-template-rows:auto minmax(0,1fr);
-    grid-template-columns:minmax(0,1fr) 178px;
+    grid-template-columns:minmax(0,1fr) 190px;
     gap:6px 10px;
   }
   #topbar{grid-column:1/-1;min-height:36px}
@@ -649,20 +784,20 @@ input[type="range"]{
     justify-content:space-between;
     padding:8px;
   }
-  .blend-row{
-    grid-template-columns:1fr auto;
-    gap:4px;
-  }
-  .blend-row .seg{grid-column:1}
-  .blend-row .val{grid-column:2}
-  .blend-row input{grid-column:1/-1}
   .shutter-row{
     grid-template-columns:1fr;
     justify-items:center;
     gap:6px;
   }
-  .deck-side{width:100%;justify-content:center}
-  .deck-side.right{justify-content:center}
+  .deck-side,.deck-side.right{width:100%;justify-content:center}
+  .blend-row{
+    grid-template-columns:1fr auto;
+    gap:2px 6px;
+    padding-top:6px;
+  }
+  .blend-row .seg{grid-column:1}
+  .blend-row .val{grid-column:2}
+  .blend-row .game-slider{grid-column:1/-1;height:40px}
   #align-sheet{
     left:auto;
     right:calc(100% + 10px);
@@ -746,7 +881,7 @@ input[type="range"]{
     </div>
   </main>
 
-  <!-- Zone 3: Thumb Deck -->
+  <!-- Zone 3: Bottom Thumb Deck -->
   <footer id="deck">
     <div id="align-sheet" hidden>
       <div class="sheet-head">
@@ -755,17 +890,17 @@ input[type="range"]{
       </div>
       <div class="sl-row">
         <label for="zoom-range">Zoom</label>
-        <input id="zoom-range" type="range" min="1" max="4" step="0.05" value="1">
+        <input id="zoom-range" class="smooth-range" type="range" min="1" max="4" step="0.02" value="1">
         <span id="zoom-val" class="val">1.0×</span>
       </div>
       <div class="sl-row">
         <label for="scale">Scale</label>
-        <input id="scale" type="range" min="25" max="350" value="100" disabled>
+        <input id="scale" class="smooth-range" type="range" min="25" max="350" step="0.5" value="100" disabled>
         <span id="sv" class="val">100%</span>
       </div>
       <div class="sl-row">
         <label for="angle">Rotate</label>
-        <input id="angle" type="range" min="-180" max="180" value="0" disabled>
+        <input id="angle" class="smooth-range" type="range" min="-180" max="180" step="0.5" value="0" disabled>
         <span id="av" class="val">0°</span>
       </div>
       <div class="nudge-row">
@@ -779,15 +914,7 @@ input[type="range"]{
       </div>
     </div>
 
-    <div class="blend-row">
-      <div class="seg" role="group" aria-label="Comparison mode">
-        <button id="mode-fade" aria-pressed="true">Fade</button>
-        <button id="mode-split" aria-pressed="false">Split</button>
-      </div>
-      <input id="blend" type="range" min="0" max="100" value="45" aria-label="Overlay opacity or split position" disabled>
-      <output id="blend-val" class="val" for="blend">45%</output>
-    </div>
-
+    <!-- Shutter Row on Top -->
     <div class="shutter-row">
       <div class="deck-side">
         <button id="import-btn" class="thumb-btn" title="Choose old photo">
@@ -808,6 +935,27 @@ input[type="range"]{
           <span class="badge-count" id="film-count" hidden>0</span>
         </button>
       </div>
+    </div>
+
+    <!-- Smooth Game-Style Slider Row at Bottom Thumb Reach -->
+    <div class="blend-row">
+      <div class="seg" role="group" aria-label="Comparison mode">
+        <button id="mode-fade" aria-pressed="true">Fade</button>
+        <button id="mode-split" aria-pressed="false">Split</button>
+      </div>
+
+      <div id="blend-slider" class="game-slider" role="slider" tabindex="0"
+           aria-label="Overlay opacity or split position"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="45" aria-disabled="true">
+        <div class="gs-track" id="gs-track">
+          <div class="gs-mid"></div>
+          <div class="gs-fill" id="gs-fill"></div>
+          <div class="gs-thumb" id="gs-thumb"></div>
+          <div class="gs-bubble" id="gs-bubble">45%</div>
+        </div>
+      </div>
+
+      <output id="blend-val" class="val">45%</output>
     </div>
   </footer>
 </div>
@@ -873,8 +1021,12 @@ let overlayHidden = false, peeking = false;
 let isDemo = false, loading = false;
 let autoSave = localStorage.getItem('tn_autosave') === '1';
 
+// Smooth Game-Slider Animation State
+const sliderEl = $('blend-slider'), trackEl = $('gs-track'), fillEl = $('gs-fill'), thumbEl = $('gs-thumb'), bubbleEl = $('gs-bubble');
+let sliderTarget = 45, sliderCurrent = 45, sliderRaf = null, sliderDragging = false;
+
 // Active result state
-let activeShot = null; // { id?, cleanBlob, compareBlob?, cleanURL, compareURL?, filename, createdAt }
+let activeShot = null;
 let activeExportView = 'clean';
 
 const pointers = new Map();
@@ -911,7 +1063,6 @@ function getAspect(){
   return RATIOS[currentRatioKey] || 1.5;
 }
 
-// Fit viewfinder cleanly inside #stage without ever scrolling
 function sizeFinder(){
   const sw = stage.clientWidth, sh = stage.clientHeight;
   if (!sw || !sh) return;
@@ -921,7 +1072,86 @@ function sizeFinder(){
   frame.style.width = Math.floor(fw) + 'px';
   frame.style.height = Math.floor(fh) + 'px';
   align();
+  renderSliderVisuals(sliderCurrent);
 }
+
+function renderSliderVisuals(val){
+  const pct = Math.max(0, Math.min(100, val));
+  const frac = pct / 100;
+  const trackW = trackEl.clientWidth || 1;
+  fillEl.style.transform = `scaleX(${frac})`;
+  thumbEl.style.transform = `translate3d(${frac * trackW}px,0,0)`;
+  bubbleEl.style.left = `${pct}%`;
+  const rounded = Math.round(pct);
+  bubbleEl.textContent = rounded + '%';
+  $('blend-val').textContent = rounded + '%';
+  sliderEl.setAttribute('aria-valuenow', String(rounded));
+}
+
+function applyBlendValue(val){
+  if (blendMode === 'fade') opacityVal = val;
+  else splitVal = val;
+  renderSliderVisuals(val);
+  align();
+}
+
+function stepSlider(){
+  const diff = sliderTarget - sliderCurrent;
+  if (Math.abs(diff) < 0.06) {
+    sliderCurrent = sliderTarget;
+    applyBlendValue(sliderCurrent);
+    sliderRaf = null;
+    return;
+  }
+  // Smooth damped glide (60/120fps game-UI feel)
+  sliderCurrent += diff * (sliderDragging ? 0.34 : 0.24);
+  applyBlendValue(sliderCurrent);
+  sliderRaf = requestAnimationFrame(stepSlider);
+}
+
+function setSliderTarget(val, immediate = false){
+  sliderTarget = Math.max(0, Math.min(100, val));
+  if (immediate) {
+    if (sliderRaf) { cancelAnimationFrame(sliderRaf); sliderRaf = null; }
+    sliderCurrent = sliderTarget;
+    applyBlendValue(sliderCurrent);
+  } else if (!sliderRaf) {
+    sliderRaf = requestAnimationFrame(stepSlider);
+  }
+}
+
+function valueFromClientX(clientX){
+  const rect = trackEl.getBoundingClientRect();
+  if (!rect.width) return sliderTarget;
+  const raw = ((clientX - rect.left) / rect.width) * 100;
+  return Math.max(0, Math.min(100, raw));
+}
+
+sliderEl.onpointerdown = e => {
+  if (sliderEl.getAttribute('aria-disabled') === 'true') return;
+  e.preventDefault();
+  sliderDragging = true;
+  sliderEl.classList.add('dragging');
+  sliderEl.setPointerCapture(e.pointerId);
+  setSliderTarget(valueFromClientX(e.clientX), false);
+};
+sliderEl.onpointermove = e => {
+  if (!sliderDragging) return;
+  setSliderTarget(valueFromClientX(e.clientX), false);
+};
+sliderEl.onpointerup = sliderEl.onpointercancel = e => {
+  if (!sliderDragging) return;
+  sliderDragging = false;
+  sliderEl.classList.remove('dragging');
+};
+sliderEl.onkeydown = e => {
+  if (sliderEl.getAttribute('aria-disabled') === 'true') return;
+  const step = e.shiftKey ? 10 : 2;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setSliderTarget(sliderTarget + step); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setSliderTarget(sliderTarget - step); }
+  else if (e.key === 'Home') { e.preventDefault(); setSliderTarget(0); }
+  else if (e.key === 'End') { e.preventDefault(); setSliderTarget(100); }
+};
 
 function align(){
   const w = frame.clientWidth, h = frame.clientHeight;
@@ -936,16 +1166,14 @@ function align(){
     refClip.style.clipPath = `inset(0 ${100 - splitVal}% 0 0)`;
     $('split-line').hidden = ref.hidden || hiddenNow;
     $('split-line').style.left = splitVal + '%';
-    $('blend-val').textContent = splitVal + '%';
   } else {
     ref.style.opacity = hiddenNow ? 0 : opacityVal / 100;
     refClip.style.clipPath = 'none';
     $('split-line').hidden = true;
-    $('blend-val').textContent = opacityVal + '%';
   }
   ref.style.transform = `translate(calc(-50% + ${dx * w}px),calc(-50% + ${dy * h}px)) rotate(${Number($('angle').value)}deg) scale(${Number($('scale').value) / 100})`;
-  $('sv').textContent = $('scale').value + '%';
-  $('av').textContent = $('angle').value + '°';
+  $('sv').textContent = Math.round(Number($('scale').value)) + '%';
+  $('av').textContent = Math.round(Number($('angle').value)) + '°';
 }
 
 function resetAlign(){
@@ -955,15 +1183,21 @@ function resetAlign(){
   $('angle').value = 0;
   overlayHidden = false;
   $('peek-btn').setAttribute('aria-pressed', 'false');
-  syncBlendUI();
+  syncBlendUI(false);
   align();
 }
 
-function syncBlendUI(){
+function syncBlendUI(immediate = false){
   $('mode-fade').setAttribute('aria-pressed', String(blendMode === 'fade'));
   $('mode-split').setAttribute('aria-pressed', String(blendMode === 'split'));
-  $('blend').value = blendMode === 'fade' ? opacityVal : splitVal;
-  align();
+  setSliderTarget(blendMode === 'fade' ? opacityVal : splitVal, immediate);
+}
+
+function setRefControlsEnabled(on){
+  sliderEl.setAttribute('aria-disabled', String(!on));
+  for (const el of document.querySelectorAll('#scale,#angle,#reset-btn,.nudge-group button')) {
+    el.disabled = !on;
+  }
 }
 
 function showRef(src, isUserPhoto = false){
@@ -971,9 +1205,8 @@ function showRef(src, isUserPhoto = false){
   ref.hidden = false;
   frame.classList.add('align');
   $('peek-btn').hidden = false;
-  for (const el of document.querySelectorAll('#blend,#scale,#angle,#reset-btn,.nudge-group button')) {
-    el.disabled = false;
-  }
+  setRefControlsEnabled(true);
+
   const thumb = $('old-thumb');
   thumb.innerHTML = '';
   const img = document.createElement('img');
@@ -985,11 +1218,8 @@ function showRef(src, isUserPhoto = false){
       refRatio = ref.naturalWidth / ref.naturalHeight;
       const matchBtn = document.querySelector('[data-ratio="match"]');
       matchBtn.disabled = false;
-      if (isUserPhoto) {
-        setRatio('match');
-      } else {
-        sizeFinder();
-      }
+      if (isUserPhoto) setRatio('match');
+      else sizeFinder();
     }
   };
   resetAlign();
@@ -1010,7 +1240,6 @@ async function applyZoom(z){
     const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
     try {
       await videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
-      // If user zoomed beyond hardware max, apply remaining digitally
       const rem = zoomVal / clamped;
       v.style.transform = rem > 1.01 ? `scale(${rem})` : '';
       usedHardware = true;
@@ -1103,8 +1332,7 @@ function setViewMode(mode){
   $('zoom-pills').hidden = mode === 'idle';
   $('finder-badge').hidden = mode === 'idle';
   $('finder-badge').textContent = isDemo ? 'Sample' : 'Live';
-  if (mode === 'idle') $('cam-toggle').textContent = 'Start';
-  else $('cam-toggle').textContent = 'Stop';
+  $('cam-toggle').textContent = mode === 'idle' ? 'Start' : 'Stop';
 }
 
 async function startCamera(silent = false){
@@ -1129,7 +1357,7 @@ async function startCamera(silent = false){
       frame.classList.remove('align');
       $('peek-btn').hidden = true;
       $('old-thumb').textContent = '+';
-      for (const el of document.querySelectorAll('#blend,#scale,#angle,#reset-btn,.nudge-group button')) el.disabled = true;
+      setRefControlsEnabled(false);
     }
     v.srcObject = stream;
     await v.play();
@@ -1168,7 +1396,7 @@ $('demo-btn').onclick = () => {
   showRef(sceneSVG(true), false);
   setViewMode('demo');
   applyZoom(1);
-  toast('Sample loaded — drag the faded house to match');
+  toast('Sample loaded — glide the bottom slider or drag the house');
 };
 
 // Old photo import
@@ -1196,13 +1424,8 @@ $('file').onchange = () => {
 };
 
 // Blend & Align controls
-$('mode-fade').onclick = () => { blendMode = 'fade'; syncBlendUI(); };
-$('mode-split').onclick = () => { blendMode = 'split'; syncBlendUI(); };
-$('blend').oninput = e => {
-  if (blendMode === 'fade') opacityVal = Number(e.target.value);
-  else splitVal = Number(e.target.value);
-  align();
-};
+$('mode-fade').onclick = () => { blendMode = 'fade'; syncBlendUI(false); };
+$('mode-split').onclick = () => { blendMode = 'split'; syncBlendUI(false); };
 $('scale').oninput = align;
 $('angle').oninput = align;
 $('reset-btn').onclick = resetAlign;
@@ -1234,11 +1457,10 @@ document.querySelectorAll('[data-x],[data-y]').forEach(b => {
 });
 
 // Hold-to-Peek / Tap-to-Toggle Eye Button
-let peekStart = 0, peekHeld = false;
+let peekStart = 0;
 $('peek-btn').onpointerdown = e => {
   e.stopPropagation();
   peekStart = performance.now();
-  peekHeld = false;
   if (!overlayHidden) {
     peeking = true;
     align();
@@ -1262,7 +1484,7 @@ $('peek-btn').onpointerup = $('peek-btn').onpointercancel = e => {
   }
 };
 
-// Direct Split Line Dragging
+// Direct Split Line Dragging (synced with smooth bottom slider)
 let draggingSplit = false;
 $('split-line').onpointerdown = e => {
   e.stopPropagation();
@@ -1272,9 +1494,8 @@ $('split-line').onpointerdown = e => {
 $('split-line').onpointermove = e => {
   if (!draggingSplit) return;
   const rect = frame.getBoundingClientRect();
-  splitVal = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-  $('blend').value = splitVal;
-  align();
+  const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+  setSliderTarget(pct, false);
 };
 $('split-line').onpointerup = $('split-line').onpointercancel = () => { draggingSplit = false; };
 
@@ -1296,8 +1517,7 @@ frame.onpointermove = e => {
     const dAfter = Math.hypot(cur.x - other.x, cur.y - other.y);
     if (dBefore > 6) {
       const s = $('scale');
-      s.value = Math.max(25, Math.min(350, Math.round(Number(s.value) * (dAfter / dBefore))));
-      // Two-finger twist rotation
+      s.value = Math.max(25, Math.min(350, Number(s.value) * (dAfter / dBefore)));
       const aBefore = Math.atan2(old.y - other.y, old.x - other.x);
       const aAfter = Math.atan2(cur.y - other.y, cur.x - other.x);
       let deltaDeg = (aAfter - aBefore) * (180 / Math.PI);
@@ -1307,7 +1527,7 @@ frame.onpointermove = e => {
       let nextAngle = Number(a.value) + deltaDeg;
       if (nextAngle > 180) nextAngle -= 360;
       if (nextAngle < -180) nextAngle += 360;
-      a.value = Math.round(nextAngle);
+      a.value = nextAngle;
       nudge((cur.x - old.x) / 2, (cur.y - old.y) / 2);
     }
   } else {
@@ -1400,7 +1620,6 @@ function makeCompareBlob(cleanCanvas){
     ctx.fillStyle = '#17221e';
     ctx.fillRect(0, 0, out.width, out.height);
 
-    // Draw old photo fitted into left frame with same aspect
     ctx.save();
     ctx.beginPath();
     ctx.rect(pad, pad, w, h);
@@ -1412,10 +1631,8 @@ function makeCompareBlob(cleanCanvas){
     ctx.drawImage(ref, pad + (w - rw) / 2, pad + (h - rh) / 2, rw, rh);
     ctx.restore();
 
-    // Draw new photo on right
     ctx.drawImage(cleanCanvas, pad + w + gap, pad, w, h);
 
-    // Subtle Georgia labels
     ctx.fillStyle = '#f3c581';
     ctx.font = `600 ${Math.round(labelH * 0.56)}px Georgia, serif`;
     ctx.textBaseline = 'middle';
@@ -1476,12 +1693,7 @@ $('capture').onclick = async () => {
 
   let savedId = null;
   try {
-    savedId = await dbAdd({
-      cleanBlob,
-      compareBlob,
-      filename,
-      createdAt: Date.now()
-    });
+    savedId = await dbAdd({ cleanBlob, compareBlob, filename, createdAt: Date.now() });
     refreshFilmstripBadge();
   } catch (_) {}
 
@@ -1602,7 +1814,8 @@ $('clear-gallery').onclick = async () => {
 };
 
 // Resize & Lifecycle
-new ResizeObserver(sizeFinder).observe(stage);
+new ResizeObserver(() => { sizeFinder(); renderSliderVisuals(sliderCurrent); }).observe(stage);
+new ResizeObserver(() => renderSliderVisuals(sliderCurrent)).observe(trackEl);
 window.addEventListener('orientationchange', () => setTimeout(sizeFinder, 120));
 window.addEventListener('pagehide', () => { stopCamera(); setViewMode('idle'); });
 document.addEventListener('keydown', e => {
@@ -1614,8 +1827,9 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Boot: size viewfinder, load filmstrip count, and silently auto-start camera on HTTPS
+// Boot
 sizeFinder();
+renderSliderVisuals(sliderCurrent);
 refreshFilmstripBadge();
 if (window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
   startCamera(true);
