@@ -1072,12 +1072,29 @@ body{background:#11120f}
 #compare-status{position:absolute;bottom:0;left:50%;transform:translateX(-50%);margin:0;padding:4px 9px;
   border-radius:7px;background:#121412e8;color:var(--cream);font-size:.8rem;text-align:center;max-width:94%;width:max-content;pointer-events:none}
 #compare-status:empty{display:none}
-#result-modal.composing .modal-body{grid-template-rows:minmax(145px,1fr) auto;gap:9px;align-content:start}
-#result-modal.composing .result-preview img{max-height:45dvh}
-@media (orientation:landscape) and (min-width:620px){
-  #result-modal.composing .modal-body{grid-template-columns:minmax(0,1fr) clamp(230px,35%,315px);grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}
-  #result-modal.composing .result-preview img{max-height:100%}
-  #compare-editor{overflow:auto;overscroll-behavior:contain}
+/* The preview has an intrinsic height; editor fields follow it in the same scroll area. */
+#result-modal.composing .modal-body{
+  display:block;overflow:auto;overscroll-behavior:contain;
+  scroll-padding-block:10px;min-width:0;
+}
+#result-modal.composing .result-preview{
+  display:grid;justify-items:center;justify-content:stretch;align-items:start;
+  width:min(100%,920px);margin:0 auto 10px;
+}
+#result-modal.composing .result-preview img{
+  width:auto;height:auto;max-width:100%;max-height:min(49vh,560px);
+  max-height:min(49dvh,560px);object-fit:contain;
+}
+#result-modal.composing #compare-status{
+  position:static;transform:none;max-width:100%;width:auto;margin-top:5px;
+}
+#result-modal.composing #compare-editor{
+  width:min(100%,760px);margin:0 auto;
+}
+@media (orientation:landscape) and (max-height:520px){
+  #result-modal.composing .result-preview img{
+    max-height:44vh;max-height:44dvh;
+  }
 }
 </style>
 </head>
@@ -2339,6 +2356,7 @@ function openResultModal(item, fromCard=null){
   $('include-clean').checked=false;
   clearExportFeedback();
   $('result-modal').hidden = false;
+  $('result-modal').querySelector('.modal-body').scrollTop=0;
   syncResultView();
   if(activeExportView==='compare')refreshCompare();
   if(fromCard)$('result-close').focus({preventScroll:true});
