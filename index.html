@@ -1289,22 +1289,22 @@ body{background:#11120f}
   <div class="modal-body">
     <div class="result-preview"><img id="result-img" alt="Captured photo"><p id="compare-status" role="status"></p></div>
     <form id="compare-editor" hidden aria-label="Then and Now export settings">
-      <label>Layout<select id="compare-layout"><option value="stack">Top and bottom</option><option value="side">Side by side</option></select></label>
-      <fieldset><legend>Then (old) photo</legend><div class="compare-fields">
+      <label>Photo arrangement<select id="compare-layout"><option value="stack">Top and bottom</option><option value="side">Side by side</option></select></label>
+      <fieldset><legend id="then-section-label">Top photo (Then)</legend><div class="compare-fields">
       <label>Date label<select id="then-kind"><option value="none">No label</option><option value="year">Year only</option><option value="date">Full date</option><option value="unknown">Date unknown</option></select></label>
       <label id="then-colour-row" hidden>Label colour<select id="then-colour"><option value="auto">Auto contrast</option><option value="white">White</option><option value="black">Black</option><option value="red">Red</option><option value="blue">Blue</option><option value="gold">Gold</option></select></label>
       <label id="then-align-row" hidden>Position<select id="then-align"><option value="right">Top right</option><option value="left">Top left</option></select></label>
       <label class="compare-value" id="then-year-row" hidden>Year<input id="then-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1954"></label>
       <label class="compare-value" id="then-date-row" hidden>Calendar date<input id="then-date" type="date" min="0001-01-01" max="9999-12-31"></label>
     </div></fieldset>
-      <fieldset><legend>Now (new) photo</legend><div class="compare-fields">
+      <fieldset><legend id="now-section-label">Bottom photo (Now)</legend><div class="compare-fields">
       <label>Date label<select id="now-kind"><option value="none">No label</option><option value="year">Year only</option><option value="date">Full date</option><option value="unknown">Date unknown</option></select></label>
       <label id="now-colour-row" hidden>Label colour<select id="now-colour"><option value="auto">Auto contrast</option><option value="white">White</option><option value="black">Black</option><option value="red">Red</option><option value="blue">Blue</option><option value="gold">Gold</option></select></label>
       <label id="now-align-row" hidden>Position<select id="now-align"><option value="right">Top right</option><option value="left">Top left</option></select></label>
       <label class="compare-value" id="now-year-row" hidden>Year<input id="now-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1954"></label>
       <label class="compare-value" id="now-date-row" hidden>Calendar date<input id="now-date" type="date" min="0001-01-01" max="9999-12-31"></label>
     </div></fieldset>
-      <fieldset><legend>Photo note</legend>
+      <fieldset><legend>Note below both photos</legend>
         <label class="compare-include"><input id="compare-note-on" type="checkbox"> Add a note below the photos</label>
         <label id="compare-note-row" hidden>Short note <textarea id="compare-note" maxlength="360" rows="3" placeholder="A few sentences about the place or the moment…"></textarea></label>
       </fieldset>
@@ -2399,6 +2399,9 @@ function syncResultView(){
 }
 function settingsFromEditor(){
   const settings={layout:$('compare-layout').value,noteOn:$('compare-note-on').checked,note:$('compare-note').value};
+  const beside=settings.layout==='side';
+  $('then-section-label').textContent=beside?'Left photo (Then)':'Top photo (Then)';
+  $('now-section-label').textContent=beside?'Right photo (Now)':'Bottom photo (Now)';
   $('compare-note-row').hidden=!settings.noteOn;
   for(const name of panelNames){
     const panel=settings[name]={};
