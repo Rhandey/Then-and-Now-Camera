@@ -1052,13 +1052,13 @@ body{background:#11120f}
 #compare-editor fieldset{min-width:0;border:1px solid var(--line);border-radius:9px;margin:0;padding:5px 8px 8px}
 .compare-include{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--soft);padding:2px 1px;min-height:32px}
 .compare-include input{height:17px;width:17px;accent-color:var(--gold)}
-#download-pair{display:flex;gap:8px}
-#download-pair button{flex:1;min-height:44px;font-size:.83rem}
 #export-feedback{margin:0;text-align:center;color:var(--soft);font-size:.8rem}
 #export-feedback:empty{display:none}
-#export-download,#download-photo-pair{align-self:center;padding:3px 8px;color:var(--gold);font-size:.84rem;text-underline-offset:3px}
-#download-photo-pair{display:inline-flex;align-items:center;justify-content:center;min-height:36px;text-align:center}
-#download-photo-pair[aria-disabled="true"]{color:var(--soft);text-decoration:none}
+#save-shot{display:inline-flex;align-items:center;justify-content:center;flex:1;min-height:46px;
+  text-decoration:none;border-radius:12px;font-weight:700}
+#save-shot[aria-disabled="true"]{opacity:.5;cursor:default}
+#save-shot:focus-visible{outline:2.5px solid var(--gold);outline-offset:3px}
+#save-files-fallback{align-self:center;color:var(--gold);font-size:.84rem;padding:4px 8px;text-align:center}
 #compare-editor textarea{width:100%;min-height:75px;resize:vertical;padding:9px;
   color:#151412;background:#f8f5ed;border:1px solid #a29c8d;border-radius:4px;
   font:500 .91rem/1.4 "Courier New",Courier,monospace;}
@@ -1348,16 +1348,11 @@ body{background:#11120f}
       <button id="view-compare" aria-pressed="false" style="flex:1">Then &amp; Now</button>
     </div>
     <p id="export-feedback" role="status"></p>
-    <a id="export-download" hidden download>Download the image instead</a>
+    <a id="save-files-fallback" hidden download>Download to Files instead</a>
     <div class="modal-actions">
       <button id="delete-shot" style="flex:0 0 auto;color:var(--danger)" hidden>Delete</button>
-      <button id="save-shot" class="primary">Save or Share Photo</button>
+      <a id="save-shot" class="primary" role="link" tabindex="0" aria-disabled="true" download>Save</a>
     </div>
-    <div id="download-pair" hidden aria-label="Save images individually">
-      <button id="download-comparison">Comparison Only</button>
-      <button id="download-clean">Clean Photo Only</button>
-    </div>
-    <a id="download-photo-pair" hidden download>Download Both to Files (.zip)</a>
   </div>
 </section>
 
@@ -2395,7 +2390,6 @@ function openResultModal(item, fromCard=null){
   activeExportView = fromCard&&hasComparison(activeShot)?'compare':'clean';
   $('export-seg').hidden = !hasComparison(activeShot);
   $('delete-shot').hidden = item.id == null;
-  clearExportFeedback();
   $('result-modal').hidden = false;
   $('result-modal').querySelector('.modal-body').scrollTop=0;
   syncResultView();
@@ -2405,9 +2399,8 @@ function openResultModal(item, fromCard=null){
 function returnFromResult(){
   const back=filmstripReturn; filmstripReturn=null;
   $('result-modal').hidden=true;
-  clearExportFeedback();
   revokeActiveShot();
-  syncPairDownload(null,false);
+  syncExportActions();
   if(back){
     $('gallery-modal').hidden=false;
     $('gallery-modal').querySelector('.modal-body').scrollTop=back.scroll;
@@ -2465,7 +2458,6 @@ function refreshCompare(){
   const version=++compareRevision;
   const current=()=>shot===activeShot && version===compareRevision;
   shot.compareBlob=null;
-  clearExportFeedback();
   syncExportActions();
   try{for(const name of panelNames) labelText(settings[name],name==='then'?'Then':'Now');}
   catch(e){$('compare-status').textContent=e.message; return;}
@@ -2496,36 +2488,95 @@ $('compare-editor').addEventListener('input',refreshCompare);
 $('compare-editor').addEventListener('change',refreshCompare);
 $('view-clean').onclick = () => {
   if(!activeShot)return;
-  activeExportView='clean'; clearExportFeedback(); syncResultView();
+  activeExportView='clean'; syncResultView();
 };
 $('view-compare').onclick = () => { activeExportView = 'compare'; syncResultView(); refreshCompare(); };
 $('result-close').onclick = returnFromResult;
 
 function comparisonFilename(shot){return shot.filename.replace(/\.jpg$/i,'-then-and-now.png');}
-function clearExportFeedback(){
-  $('export-feedback').textContent='';
-  const link=$('export-download'); link.hidden=true; link.removeAttribute('href');
-}
 function syncExportActions(){
-  if(!activeShot)return;
-  const both=hasComparison(activeShot);
-  const ready=!!activeShot.compareBlob;
-  $('download-pair').hidden=!both;
-  $('download-comparison').disabled=!ready;
-  $('download-clean').disabled=!activeShot.cleanBlob;
-  $('save-shot').textContent=both ? 'Save Both Photos' : 'Save or Share Photo';
-  $('save-shot').disabled=both&&!ready;
-  syncPairDownload(activeShot,both&&ready);
+  const shot=activeShot, save=$('save-shot'), feedback=$('export-feedback'), fallback=$('save-files-fallback');
+  const pair=hasComparison(shot);
+  save.removeAttribute('href');save.setAttribute('aria-disabled','true');
+  feedback.textContent='';
+  fallback.hidden=true; fallback.removeAttribute('href');
+  if(!shot)return;
+  save.setAttribute('aria-label',pair?'Save both photos':'Save photo');
+  if(!pair){
+    save.href=shot.cleanURL;
+    save.download=shot.filename;
+    save.removeAttribute('aria-disabled');
+    showFilesFallback(shot);
+    return;
+  }
+  if(!shot.compareBlob){
+    feedback.textContent='Preparing the comparison…';
+    return;
+  }
+  if(shot.pairFor!==shot.compareBlob){
+    if(shot.pairURL)URL.revokeObjectURL(shot.pairURL);
+    shot.pairFor=shot.compareBlob;
+    shot.pairURL=null;
+    shot.pairError=false;
+    const comparison=shot.compareBlob;
+    const items=[{blob:comparison,name:comparisonFilename(shot)},{blob:shot.cleanBlob,name:shot.filename}];
+    void buildPhotoZip(items).then(zip=>{
+      if(activeShot!==shot||shot.compareBlob!==comparison||$('result-modal').hidden)return;
+      shot.pairURL=URL.createObjectURL(zip);
+      syncExportActions();
+    }).catch(()=>{
+      if(activeShot!==shot||shot.compareBlob!==comparison)return;
+      shot.pairError=true;
+      syncExportActions();
+    });
+  }
+  if(shot.pairURL){
+    save.href=shot.pairURL;
+    save.download=shot.filename.replace(/\.jpg$/i,'-photos.zip');
+    save.removeAttribute('aria-disabled');
+    showFilesFallback(shot);
+  }else if(shot.pairError){
+    save.removeAttribute('aria-disabled');
+    feedback.textContent='Couldn’t prepare the download. Tap Save to retry.';
+  }else{
+    feedback.textContent='Preparing both photos…';
+  }
 }
-function supportsFileSharing(data){
-  try{return typeof navigator.share==='function' && !!navigator.canShare?.(data);}
-  catch{return false;}
+function showFilesFallback(shot){
+  const save=$('save-shot'), fallback=$('save-files-fallback');
+  if(shot.offeredFilesFor!==(shot.compareBlob||shot.cleanBlob)||!save.hasAttribute('href'))return;
+  fallback.href=save.href;
+  fallback.download=save.download;
+  fallback.hidden=false;
 }
-function describeSave(shot,kind){
-  return kind==='comparison'
-    ? {blob:shot.compareBlob,url:shot.compareURL,name:comparisonFilename(shot),type:'image/png'}
-    : {blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:'image/jpeg'};
-}
+let nativeSavePending=false;
+$('save-shot').onclick=async e=>{
+  const shot=activeShot;
+  if(!e.currentTarget.hasAttribute('href')){
+    e.preventDefault();
+    if(shot?.pairError){shot.pairFor=null;syncExportActions();}
+    return;
+  }
+  if(nativeSavePending){e.preventDefault();return;}
+  const pair=hasComparison(shot), exportBlob=shot.compareBlob||shot.cleanBlob;
+  let data;
+  try{
+    const clean=new File([shot.cleanBlob],shot.filename,{type:'image/jpeg'});
+    data={files:pair?[new File([shot.compareBlob],comparisonFilename(shot),{type:'image/png'}),clean]:[clean]};
+    if(typeof navigator.share!=='function'||!navigator.canShare?.(data))return; // direct download using the link
+  }catch{return;}
+  e.preventDefault();
+  nativeSavePending=true;
+  let failed=false;
+  try{await navigator.share(data);}
+  catch(error){failed=error?.name!=='AbortError';}
+  finally{nativeSavePending=false;}
+  if(shot!==activeShot||(shot.compareBlob||shot.cleanBlob)!==exportBlob)return;
+  shot.offeredFilesFor=exportBlob;
+  showFilesFallback(shot);
+  if(failed)$('export-feedback').textContent='The share sheet couldn’t open. You can download to Files instead.';
+};
+
 // Store the two already-compressed images in a standard ZIP without re-encoding.
 async function buildPhotoZip(items){
   const encoder=new TextEncoder(), locals=[], entries=[];
@@ -2551,66 +2602,6 @@ async function buildPhotoZip(items){
   end.u32(0,0x06054b50); end.u16(8,items.length); end.u16(10,items.length); end.u32(12,directorySize); end.u32(16,offset);
   return new Blob([...locals,...entries,end.bytes],{type:'application/zip'});
 }
-function syncPairDownload(shot,ready){
-  const pair=$('download-photo-pair');
-  pair.hidden=!ready;
-  pair.removeAttribute('href');
-  if(!ready)return;
-  if(shot.pairFor!==shot.compareBlob){
-    if(shot.pairURL)URL.revokeObjectURL(shot.pairURL);
-    shot.pairFor=shot.compareBlob;
-    shot.pairURL=null;
-    shot.pairError=false;
-    const comparison=shot.compareBlob;
-    const items=[describeSave(shot,'comparison'),describeSave(shot,'clean')];
-    void buildPhotoZip(items).then(zip=>{
-      if(shot!==activeShot||shot.compareBlob!==comparison||$('result-modal').hidden)return;
-      shot.pairURL=URL.createObjectURL(zip);
-      syncPairDownload(shot,true);
-    }).catch(()=>{
-      if(shot!==activeShot||shot.compareBlob!==comparison)return;
-      shot.pairError=true;
-      syncPairDownload(shot,true);
-    });
-  }
-  if(shot.pairURL){
-    pair.href=shot.pairURL;
-    pair.download=shot.filename.replace(/\.jpg$/i,'-photos.zip');
-    pair.textContent='Download Both to Files (.zip)';
-    pair.removeAttribute('aria-disabled');
-  }else{
-    pair.setAttribute('aria-disabled','true');
-    pair.textContent=shot.pairError?'Use the individual photo buttons to save.':'Preparing the two-photo download…';
-  }
-}
-async function saveOrShare(kinds){
-  const shot=activeShot;
-  if(!shot)return;
-  clearExportFeedback();
-  const items=kinds.map(kind=>describeSave(shot,kind));
-  if(items.some(item=>!item.blob))return;
-  const both=items.length>1;
-  try{
-    const data={files:items.map(i=>new File([i.blob],i.name,{type:i.type}))};
-    if(supportsFileSharing(data)){
-      await navigator.share(data);
-      return;
-    }
-  }catch(e){if(e?.name==='AbortError'&&!both)return;}
-  if(shot!==activeShot)return;
-  if(both){
-    $('export-feedback').textContent='This share window didn’t save both. Use Download Both to Files, or save each photo separately.';
-    return;
-  }
-  const [item]=items;
-  const link=$('export-download');
-  link.href=item.url; link.download=item.name; link.hidden=false;
-  $('export-feedback').textContent='If the share sheet didn’t open, download the image here.';
-}
-$('download-comparison').onclick=()=>saveOrShare(['comparison']);
-$('download-clean').onclick=()=>saveOrShare(['clean']);
-$('save-shot').onclick=()=>saveOrShare(hasComparison(activeShot) ? ['comparison','clean'] : ['clean']);
-
 $('delete-shot').onclick = async () => {
   if (!activeShot || activeShot.id == null) return;
   await dbDelete(activeShot.id);
