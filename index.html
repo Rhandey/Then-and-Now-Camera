@@ -1061,7 +1061,7 @@ body{background:#11120f}
 #save-shot:disabled{opacity:.5}
 #photo-save-dialog{width:min(440px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:16px;
   background:var(--surface);color:var(--cream);border:1px solid var(--line);border-radius:14px}
-#photo-save-dialog::backdrop{background:#000a}
+#photo-save-dialog::backdrop{background:#000f}
 #photo-save-dialog h2{margin:0;color:var(--gold);font:600 1.2rem Georgia,serif}
 #photo-save-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
 #photo-save-dialog img{display:block;width:auto;max-width:100%;max-height:42dvh;margin:10px auto;object-fit:contain;-webkit-touch-callout:default;touch-action:auto}
@@ -2375,7 +2375,7 @@ function revokeActiveShot(){
   compareRevision++;
   clearTimeout(compareTick);
   if (!activeShot) return;
-  for (const k of ['cleanURL','referenceURL','originalCompareURL','compareURL']) {
+  for (const k of ['cleanURL','referenceURL','originalCompareURL','compareURL','cleanExportURL']) {
     if (activeShot[k]) URL.revokeObjectURL(activeShot[k]);
   }
   activeShot = null;
@@ -2513,9 +2513,38 @@ $('result-close').onclick = returnFromResult;
 function comparisonFilename(shot){return shot.filename.replace(/\.jpg$/i,'-then-and-now.png');}
 function syncExportActions(){
   const shot=activeShot, save=$('save-shot'), feedback=$('export-feedback');
-  const pair=hasComparison(shot);
-  save.disabled=!shot||Boolean(pair&&!shot.compareBlob);
-  feedback.textContent=shot&&pair&&!shot.compareBlob?'Preparing the comparison…':'';
+  if(!shot){save.disabled=true;feedback.textContent='';return;}
+  const pair=hasComparison(shot), comparisonReady=!pair||!!shot.compareBlob;
+  if(comparisonReady&&!shot.cleanExportPending&&!shot.cleanExportURL&&!shot.cleanExportFailed){
+    shot.cleanExportPending=true;
+    void prepareCleanPhotoExport(shot);
+  }
+  save.disabled=!comparisonReady||shot.cleanExportPending;
+  feedback.textContent=!comparisonReady?'Preparing the comparison…':shot.cleanExportPending?'Preparing the clean photo…':'';
+}
+async function prepareCleanPhotoExport(shot){
+  let canvas;
+  try{
+    const image=shot.loadedPair?(await shot.loadedPair)[0]:await imgFromURL(shot.cleanURL);
+    if(activeShot!==shot)return;
+    canvas=document.createElement('canvas');
+    canvas.width=image.naturalWidth;
+    canvas.height=image.naturalHeight;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Clean photo export unavailable');
+    ctx.drawImage(image,0,0);
+    const png=await new Promise((resolve,reject)=>canvas.toBlob(
+      blob=>blob&&blob.type==='image/png'?resolve(blob):reject(Error('Clean PNG unavailable')),'image/png'));
+    if(activeShot!==shot)return;
+    shot.cleanExportURL=URL.createObjectURL(png);
+    shot.cleanExportBlob=png;
+  }catch{
+    if(activeShot===shot)shot.cleanExportFailed=true;
+  }finally{
+    if(canvas){canvas.width=0;canvas.height=0;}
+    shot.cleanExportPending=false;
+    if(activeShot===shot)syncExportActions();
+  }
 }
 let saveSequence=null, photoSharePending=false;
 const photoSaveDialog=$('photo-save-dialog'), photoSavePic=$('photo-save-image');
@@ -2534,6 +2563,7 @@ function showPhotoStep(flow,manual=false){
   $('photo-save-instructions').textContent=manual
     ? 'Press and hold the photo below, then choose Save Image or Add to Photos.'
     : 'Use the button to open sharing, or press and hold the photo to save it.';
+  photoSavePic.alt=item.title==='Clean Photo'?'Untouched new photo only':'Then & Now comparison';
   photoSavePic.src=item.url;
   photoSavePic.hidden=false;
   const next=$('photo-save-next');
@@ -2572,7 +2602,10 @@ $('save-shot').onclick=()=>{
     photos.push({title:'Then & Now',blob:shot.compareBlob,url:shot.compareURL,
       name:comparisonFilename(shot),type:'image/png'});
   }
-  photos.push({title:'Clean Photo',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:'image/jpeg'});
+  const cleanPNG=shot.cleanExportBlob;
+  photos.push(cleanPNG
+    ? {title:'Clean Photo',blob:cleanPNG,url:shot.cleanExportURL,name:shot.filename.replace(/\.[^.]+$/,'')+'-clean.png',type:'image/png'}
+    : {title:'Clean Photo',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:'image/jpeg'});
   const flow=saveSequence={shot,photos,index:0};
   void shareCurrentPhoto(flow);
 };
