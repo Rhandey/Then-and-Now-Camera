@@ -1064,7 +1064,7 @@ body{background:#11120f}
 #photo-save-dialog::backdrop{background:#000a}
 #photo-save-dialog h2{margin:0;color:var(--gold);font:600 1.2rem Georgia,serif}
 #photo-save-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
-#photo-save-dialog img{display:block;width:auto;max-width:100%;max-height:42dvh;margin:10px auto;object-fit:contain}
+#photo-save-dialog img{display:block;width:auto;max-width:100%;max-height:42dvh;margin:10px auto;object-fit:contain;-webkit-touch-callout:default;touch-action:auto}
 #photo-save-dialog .modal-actions{margin-top:12px}
 #compare-editor textarea{width:100%;min-height:75px;resize:vertical;padding:9px;
   color:#151412;background:#f8f5ed;border:1px solid #a29c8d;border-radius:4px;
@@ -2527,17 +2527,15 @@ function closePhotoSave(){
 }
 $('photo-save-close').onclick=closePhotoSave;
 photoSaveDialog.addEventListener('close',()=>{if(!photoSaveDialog.open)closePhotoSave();});
-function showPhotoStep(flow,manual=false,retry=false){
+function showPhotoStep(flow,manual=false){
   const item=flow.photos[flow.index], more=flow.index+1<flow.photos.length;
   $('photo-save-title').textContent=flow.photos.length===2
     ? (flow.index+1)+' of 2: '+item.title : item.title;
   $('photo-save-instructions').textContent=manual
-    ? 'Press and hold the image, then choose your phone’s save or download option.'
-    : retry ? 'Tap below when you’re ready to finish saving this photo.'
-    : 'Choose where to save or share this photo.';
-  photoSavePic.hidden=!manual;
-  if(manual)photoSavePic.src=item.url;
-  else photoSavePic.removeAttribute('src');
+    ? 'Press and hold the photo below, then choose Save Image or Add to Photos.'
+    : 'Use the button to open sharing, or press and hold the photo to save it.';
+  photoSavePic.src=item.url;
+  photoSavePic.hidden=false;
   const next=$('photo-save-next');
   next.textContent=manual?(more?'Next: Clean Photo':'Done'):'Save '+item.title;
   next.onclick=()=>{
@@ -2558,15 +2556,12 @@ async function shareCurrentPhoto(flow){
       await navigator.share(data);
       outcome='shared';
     }
-  }catch(error){if(error?.name==='AbortError')outcome='cancelled';}
+  }catch{ /* A dismissed or unavailable share sheet still leaves the full-size photo available. */ }
   finally{photoSharePending=false;$('photo-save-next').disabled=false;}
   if(flow!==saveSequence||activeShot!==flow.shot)return;
   if(outcome==='shared'){
     if(++flow.index>=flow.photos.length)closePhotoSave();
     else showPhotoStep(flow);
-  }else if(outcome==='cancelled'){
-    if(photoSaveDialog.open)showPhotoStep(flow,false,true);
-    else closePhotoSave();
   }else showPhotoStep(flow,true);
 }
 $('save-shot').onclick=()=>{
