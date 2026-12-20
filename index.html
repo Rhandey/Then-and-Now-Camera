@@ -1052,6 +1052,7 @@ body{background:#11120f}
 #compare-editor fieldset{min-width:0;border:1px solid var(--line);border-radius:9px;margin:0;padding:5px 8px 8px}
 .compare-include{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--soft);padding:2px 1px;min-height:32px}
 .compare-include input{height:17px;width:17px;accent-color:var(--gold)}
+#preview-label{margin:0 0 5px;color:var(--soft);font-size:.78rem;text-align:center}
 #export-feedback{margin:0;text-align:center;color:var(--soft);font-size:.8rem}
 #export-feedback:empty{display:none}
 #save-shot{display:inline-flex;align-items:center;justify-content:center;flex:1;min-height:46px;
@@ -1066,6 +1067,9 @@ body{background:#11120f}
 #photo-save-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
 #photo-save-dialog img{display:block;width:auto;max-width:100%;max-height:42dvh;margin:10px auto;object-fit:contain;-webkit-touch-callout:default;touch-action:auto}
 #photo-save-dialog .modal-actions{margin-top:12px}
+#photo-save-dialog #photo-save-progress{margin:0 0 5px;font-size:.76rem;color:var(--soft)}
+#photo-save-dialog #photo-save-help{font-size:.78rem}
+#photo-save-dialog #photo-save-close{flex:0 0 auto}
 #compare-editor textarea{width:100%;min-height:75px;resize:vertical;padding:9px;
   color:#151412;background:#f8f5ed;border:1px solid #a29c8d;border-radius:4px;
   font:500 .91rem/1.4 "Courier New",Courier,monospace;}
@@ -1350,26 +1354,33 @@ body{background:#11120f}
     </form>
   </div>
   <div class="modal-foot">
-    <div class="seg" id="export-seg" style="justify-content:center" hidden>
+    <div id="export-seg" hidden>
+      <p id="preview-label">Preview only</p>
+      <div class="seg" role="group" aria-labelledby="preview-label" style="justify-content:center">
       <button id="view-clean" aria-pressed="true" style="flex:1">Clean Photo</button>
       <button id="view-compare" aria-pressed="false" style="flex:1">Then &amp; Now</button>
+      </div>
     </div>
     <p id="export-feedback" role="status"></p>
     <div class="modal-actions">
       <button id="delete-shot" style="flex:0 0 auto;color:var(--danger)" hidden>Delete</button>
-      <button id="save-shot" class="primary" disabled>Save</button>
+      <button id="save-shot" class="primary" disabled>Save photo</button>
     </div>
   </div>
 </section>
 
-<dialog id="photo-save-dialog" aria-labelledby="photo-save-title">
-  <h2 id="photo-save-title"></h2>
+<dialog id="photo-save-dialog" aria-labelledby="photo-save-title" aria-describedby="photo-save-instructions">
+  <div id="photo-save-heading" role="status" aria-atomic="true">
+    <p id="photo-save-progress"></p>
+    <h2 id="photo-save-title"></h2>
+  </div>
   <p id="photo-save-instructions"></p>
   <img id="photo-save-image" hidden alt="Photo to save">
   <div class="modal-actions">
-    <button id="photo-save-close" type="button">Close</button>
+    <button id="photo-save-close" type="button">Back to editor</button>
     <button id="photo-save-next" class="primary" type="button"></button>
   </div>
+  <p id="photo-save-help"></p>
 </dialog>
 
 <!-- Filmstrip Gallery Modal -->
@@ -2515,6 +2526,7 @@ function syncExportActions(){
   const shot=activeShot, save=$('save-shot'), feedback=$('export-feedback');
   if(!shot){save.disabled=true;feedback.textContent='';return;}
   const pair=hasComparison(shot), comparisonReady=!pair||!!shot.compareBlob;
+  save.textContent=pair?'Save both photos':'Save photo';
   if(comparisonReady&&!shot.cleanExportPending&&!shot.cleanExportURL&&!shot.cleanExportFailed){
     shot.cleanExportPending=true;
     void prepareCleanPhotoExport(shot);
@@ -2557,22 +2569,29 @@ function closePhotoSave(){
 $('photo-save-close').onclick=closePhotoSave;
 photoSaveDialog.addEventListener('close',()=>{if(!photoSaveDialog.open)closePhotoSave();});
 function showPhotoStep(flow,manual=false){
-  const item=flow.photos[flow.index], more=flow.index+1<flow.photos.length;
-  $('photo-save-title').textContent=flow.photos.length===2
-    ? (flow.index+1)+' of 2: '+item.title : item.title;
+  const item=flow.photos[flow.index], pair=flow.photos.length===2;
+  const more=flow.index+1<flow.photos.length, clean=item.title==='Clean Photo';
+  const progress=$('photo-save-progress');
+  progress.hidden=!pair;
+  progress.textContent=pair?'Photo '+(flow.index+1)+' of 2':'';
+  $('photo-save-title').textContent=clean?'Clean new photo':'Then & Now comparison';
   $('photo-save-instructions').textContent=manual
-    ? 'Press and hold the photo below, then choose Save Image or Add to Photos.'
-    : 'Use the button to open sharing, or press and hold the photo to save it.';
-  photoSavePic.alt=item.title==='Clean Photo'?'Untouched new photo only':'Then & Now comparison';
+    ? 'Press and hold this photo, then choose Save Image or Add to Photos.'
+    : 'Open the share sheet, then choose Save Image to put this photo in Photos.';
+  $('photo-save-help').textContent=manual?'':more
+    ? 'The clean new photo is next.'
+    : 'You can also text or share this photo from the same menu.';
+  photoSavePic.alt=clean?'Untouched new photo only':'Then & Now comparison';
   photoSavePic.src=item.url;
   photoSavePic.hidden=false;
   const next=$('photo-save-next');
-  next.textContent=manual?(more?'Next: Clean Photo':'Done'):'Save '+item.title;
+  next.textContent=manual?(more?'Next: clean photo':'Done'):'Open share sheet';
   next.onclick=()=>{
     if(!manual){void shareCurrentPhoto(flow);return;}
-    if(more){flow.index++;void shareCurrentPhoto(flow);}else closePhotoSave();
+    if(more){flow.index++;showPhotoStep(flow);}else closePhotoSave();
   };
   if(!photoSaveDialog.open)photoSaveDialog.showModal();
+  next.focus({preventScroll:true});
 }
 async function shareCurrentPhoto(flow){
   if(photoSharePending||flow!==saveSequence||activeShot!==flow.shot)return;
@@ -2586,13 +2605,17 @@ async function shareCurrentPhoto(flow){
       await navigator.share(data);
       outcome='shared';
     }
-  }catch{ /* A dismissed or unavailable share sheet still leaves the full-size photo available. */ }
-  finally{photoSharePending=false;$('photo-save-next').disabled=false;}
+  }catch(error){
+    if(error?.name==='AbortError')outcome='cancelled';
+  }finally{
+    photoSharePending=false;
+    $('photo-save-next').disabled=false;
+  }
   if(flow!==saveSequence||activeShot!==flow.shot)return;
   if(outcome==='shared'){
     if(++flow.index>=flow.photos.length)closePhotoSave();
     else showPhotoStep(flow);
-  }else showPhotoStep(flow,true);
+  }else showPhotoStep(flow,outcome==='manual');
 }
 $('save-shot').onclick=()=>{
   if(!activeShot||photoSharePending)return;
@@ -2607,7 +2630,7 @@ $('save-shot').onclick=()=>{
     ? {title:'Clean Photo',blob:cleanPNG,url:shot.cleanExportURL,name:shot.filename.replace(/\.[^.]+$/,'')+'-clean.png',type:'image/png'}
     : {title:'Clean Photo',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:'image/jpeg'});
   const flow=saveSequence={shot,photos,index:0};
-  void shareCurrentPhoto(flow);
+  showPhotoStep(flow);
 };
 
 $('delete-shot').onclick = async () => {
