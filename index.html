@@ -1149,7 +1149,6 @@ body{background:#11120f}
           <button id="grid-btn" aria-pressed="false">Grid</button>
           <button id="finder-marks-btn" aria-pressed="true">Viewfinder Marks</button>
           <button id="rotation-details-btn">Rotation Details</button>
-          <button id="steady-frame-btn" aria-pressed="false" title="Use the same central camera area when turning your device">Steady Framing</button>
           <button id="autosave-btn" aria-pressed="false">Auto-Save</button>
         </div>
       </div>
@@ -1391,14 +1390,6 @@ const RATIOS = {
 };
 
 let stream = null, videoTrack = null, hwZoomCap = null;
-let liveDigitalZoom = 1, zoomRevision = 0, zoomQueue = Promise.resolve();
-const mobileCamera = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
-  (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-let steadyFraming = mobileCamera;
-try {
-  const preference=localStorage.getItem('tn_steady_framing');
-  if(preference!==null)steadyFraming=preference==='on';
-} catch {}
 let refURL = null, refRatio = null;
 let currentRatioKey = '3:2';
 let blendMode = 'fade'; // 'fade' | 'split'
@@ -1471,7 +1462,6 @@ function sizeFinder(){
   if (fh > sh) { fh = sh; fw = sh * r; }
   frame.style.width = Math.floor(fw) + 'px';
   frame.style.height = Math.floor(fh) + 'px';
-  syncCameraFraming();
   align();
   renderSliderVisuals(sliderCurrent);
 }
@@ -1729,69 +1719,39 @@ function showRef(src, isUserPhoto = false){
   resetAlign();
 }
 
-// Calculate one centered crop for both the live preview and the shutter.
-// The steady crop fits within the common area of a frame and its 90° rotation.
-function cameraCrop(sw,sh,ratio,zoom=1,steady=false){
-  const short=Math.min(sw,sh);
-  const baseWidth=Math.min(sw,sh*ratio,steady?short*Math.min(1,ratio):Infinity);
-  const width=baseWidth/Math.max(1,zoom), height=width/ratio;
-  return {x:(sw-width)/2,y:(sh-height)/2,width,height};
-}
-function cameraSourceRect(sw,sh,demo){
-  return cameraCrop(sw,sh,getAspect(),demo?zoomVal:liveDigitalZoom,steadyFraming&&!demo);
-}
-function syncCameraFraming(){
-  const src=isDemo?sample:v;
-  const sw=isDemo?src.naturalWidth:src.videoWidth, sh=isDemo?src.naturalHeight:src.videoHeight;
-  const w=frame.clientWidth,h=frame.clientHeight;
-  if(!(sw&&sh&&w&&h))return;
-  const crop=cameraSourceRect(sw,sh,isDemo);
-  const fit=Math.max(w/crop.width,h/crop.height);
-  Object.assign(src.style,{inset:'auto',left:'50%',top:'50%',width:sw*fit+'px',height:sh*fit+'px',transform:'translate(-50%,-50%)'});
-}
-const steadyButton=$('steady-frame-btn');
-steadyButton.setAttribute('aria-pressed',String(steadyFraming));
-steadyButton.onclick=()=>{
-  steadyFraming=!steadyFraming;
-  steadyButton.setAttribute('aria-pressed',String(steadyFraming));
-  try{localStorage.setItem('tn_steady_framing',steadyFraming?'on':'off');}catch{}
-  syncCameraFraming();
-  toast(steadyFraming?'Steady framing: keeps the same center crop when you turn':'Steady framing off: uses more of the camera view');
-};
-v.addEventListener('loadedmetadata',syncCameraFraming);
-v.addEventListener('resize',syncCameraFraming);
-sample.addEventListener('load',syncCameraFraming);
+// Zoom (Hardware if supported, else WYSIWYG digital zoom)
+async function applyZoom(z){
+  zoomVal = Math.max(1, Math.min(4, Math.round(z * 100) / 100));
+  $('zoom-range').value = zoomVal;
+  $('zoom-val').textContent = zoomVal.toFixed(1) + '×';
+  document.querySelectorAll('#zoom-pills button').forEach(b => {
+    const bz = Number(b.dataset.zoom);
+    b.setAttribute('aria-pressed', String(Math.abs(bz - zoomVal) < 0.08));
+  });
 
-function applyZoom(z){
-  zoomVal=Math.max(1,Math.min(4,Math.round(z*100)/100));
-  $('zoom-range').value=zoomVal;
-  $('zoom-val').textContent=zoomVal.toFixed(1)+'×';
-  document.querySelectorAll('#zoom-pills button').forEach(b=>{
-    b.setAttribute('aria-pressed',String(Math.abs(Number(b.dataset.zoom)-zoomVal)<0.08));
-  });
-  const requested=zoomVal, target=videoTrack, capability=hwZoomCap, revision=++zoomRevision;
-  if(isDemo||!target||!capability){
-    liveDigitalZoom=requested;
-    syncCameraFraming();
-    return Promise.resolve();
+  let usedHardware = false;
+  if (videoTrack && hwZoomCap) {
+    const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
+    try {
+      await videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+      const rem = zoomVal / clamped;
+      v.style.transform = rem > 1.01 ? `scale(${rem})` : '';
+      usedHardware = true;
+    } catch (_) {}
   }
-  zoomQueue=zoomQueue.then(async()=>{
-    if(target!==videoTrack||revision!==zoomRevision)return;
-    const clamped=Math.max(capability.min,Math.min(capability.max,requested));
-    let applied=1;
-    try{
-      await target.applyConstraints({advanced:[{zoom:clamped}]});
-      applied=clamped;
-    } catch {}
-    try{
-      const actual=target.getSettings?.().zoom;
-      if(Number.isFinite(actual)&&actual>0)applied=actual;
-    } catch {}
-    if(target!==videoTrack)return;
-    liveDigitalZoom=Math.max(1,requested/applied);
-    syncCameraFraming();
-  });
-  return zoomQueue;
+  if (!usedHardware) {
+    const target = isDemo ? sample : v;
+    target.style.transform = zoomVal > 1.01 ? `scale(${zoomVal})` : '';
+  }
+}
+
+function getEffectiveDigitalZoom(){
+  if (isDemo) return zoomVal;
+  if (videoTrack && hwZoomCap) {
+    const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
+    return Math.max(1, zoomVal / clamped);
+  }
+  return zoomVal;
 }
 
 // Ratio Selector
@@ -1877,9 +1837,8 @@ function stopCamera(){
   videoTrack = null;
   hwZoomCap = null;
   v.srcObject = null;
-  zoomRevision++;
-  liveDigitalZoom=1;
-  for(const layer of [v,sample])for(const key of ['inset','left','top','width','height','transform'])layer.style[key]='';
+  v.style.transform = '';
+  sample.style.transform = '';
   $('cam-toggle').textContent = 'Start';
 }
 
@@ -2354,7 +2313,12 @@ $('capture').onclick = async () => {
     setTimeout(() => frame.classList.remove('flash'), 240);
   });
 
-  const {x:cropX,y:cropY,width:cw,height:ch}=cameraSourceRect(sw,sh,demo);
+  const ratio = getAspect();
+  const dz = getEffectiveDigitalZoom();
+  const baseW = Math.min(sw, sh * ratio);
+  const baseH = baseW / ratio;
+  const cw = baseW / dz;
+  const ch = baseH / dz;
 
   const c = document.createElement('canvas');
   // Keep real source pixels rather than enlarging a digital crop.
@@ -2366,7 +2330,7 @@ $('capture').onclick = async () => {
     const ctx = c.getContext('2d');
     if (ctx) {
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(src,cropX,cropY,cw,ch,0,0,c.width,c.height);
+      ctx.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
       cleanBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.97));
     }
   } catch (_) {}
@@ -2695,8 +2659,8 @@ function cameraRotationSnapshot(){
   const landscape=window.matchMedia('(orientation: landscape)').matches;
   return (landscape?'Landscape':'Portrait')+' · video '+v.videoWidth+'×'+v.videoHeight+
     ' · view '+frame.clientWidth+'×'+frame.clientHeight+'\n'+
-    'Match '+getAspect().toFixed(3)+' · steady '+(steadyFraming?'on':'off')+
-    ' · zoom '+zoomVal.toFixed(2)+'/'+liveDigitalZoom.toFixed(2)+'/'+hw+'\n'+
+    'Frame ratio '+getAspect().toFixed(3)+
+    ' · zoom '+zoomVal.toFixed(2)+'/'+getEffectiveDigitalZoom().toFixed(2)+'/'+hw+'\n'+
     'Overlay '+Number($('scale').value)+'% · '+Number($('angle').value)+'° · '+dx.toFixed(3)+','+dy.toFixed(3);
 }
 function showRotationDetails(){
