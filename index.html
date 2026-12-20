@@ -1096,6 +1096,26 @@ body{background:#11120f}
     max-height:44vh;max-height:44dvh;
   }
 }
+
+/* A tall photo needs the full available height when a phone is sideways. */
+@media(orientation:landscape) and (max-height:600px){
+  #app.tall-sideways #stage{grid-row:1/-1;grid-column:1;padding:3px}
+  #app.tall-sideways #topbar{grid-column:2;justify-content:flex-end}
+  #app.tall-sideways .brand{display:none}
+  #app.tall-sideways .top-tools{width:100%;justify-content:flex-end}
+  #app.tall-sideways #finder .finder-scale{display:none}
+  #rail-view-controls{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+  #rail-view-controls #zoom-pills{position:static;transform:none;border-radius:10px;gap:1px;padding:2px;min-width:0}
+  #rail-view-controls #zoom-pills button{min-width:0;min-height:40px;padding-inline:6px}
+  #rail-view-controls #peek-btn{position:static;flex:none}
+}
+#rotation-dialog{max-width:min(520px,calc(100% - 28px));max-height:85dvh;overflow:auto;
+  padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--cream)}
+#rotation-dialog::backdrop{background:#000a}
+#rotation-dialog h2{font:600 1.2rem Georgia,serif;margin:0 0 8px}
+#rotation-dialog p{font-size:.84rem;color:var(--soft)}
+#rotation-report{width:100%;font:inherit;font-family:monospace;font-size:.78rem;line-height:1.5;
+  color:var(--cream);background:var(--bg);padding:8px;border:1px solid var(--line);border-radius:8px}
 </style>
 </head>
 <body>
@@ -1128,6 +1148,7 @@ body{background:#11120f}
         <div id="tools-menu" hidden>
           <button id="grid-btn" aria-pressed="false">Grid</button>
           <button id="finder-marks-btn" aria-pressed="true">Viewfinder Marks</button>
+          <button id="rotation-details-btn">Rotation Details</button>
           <button id="steady-frame-btn" aria-pressed="false" title="Use the same central camera area when turning your device">Steady Framing</button>
           <button id="autosave-btn" aria-pressed="false">Auto-Save</button>
         </div>
@@ -1164,6 +1185,7 @@ body{background:#11120f}
       <span id="lock-badge" hidden>Alignment locked</span>
       <div id="toast" role="status" aria-live="polite"></div>
 
+      <span id="finder-view-control-origin" hidden></span>
       <div id="zoom-pills" hidden role="group" aria-label="Camera zoom">
         <button data-zoom="1" aria-pressed="true">1×</button>
         <button data-zoom="1.5" aria-pressed="false">1.5×</button>
@@ -1222,6 +1244,7 @@ body{background:#11120f}
     </div>
 
     <div id="camera-controls">
+      <div id="rail-view-controls" hidden></div>
     <div class="shutter-row">
       <div class="deck-side">
         <button id="import-btn" class="thumb-btn" title="Choose old photo">
@@ -1280,6 +1303,13 @@ body{background:#11120f}
     </div>
   </footer>
 </div>
+
+<dialog id="rotation-dialog" aria-labelledby="rotation-title">
+  <h2 id="rotation-title">Rotation Details</h2>
+  <p>Camera and alignment measurements only. No photos are included or sent.</p>
+  <textarea id="rotation-report" rows="8" readonly aria-label="Camera rotation measurements"></textarea>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 
 <!-- Result Preview Modal -->
 <section id="result-modal" class="modal" role="dialog" aria-modal="true" hidden aria-label="Captured photo">
@@ -1420,13 +1450,23 @@ function getAspect(){
   return RATIOS[currentRatioKey] || 1.5;
 }
 
+const phoneSideways=window.matchMedia('(orientation: landscape) and (max-height: 600px)');
+function arrangeViewfinderControls(sideways,tall){
+  const move=sideways&&tall, rail=$('rail-view-controls'), origin=$('finder-view-control-origin');
+  $('app').classList.toggle('tall-sideways',move);
+  rail.hidden=!move;
+  const zoom=$('zoom-pills'), peek=$('peek-btn');
+  if(move&&zoom.parentNode!==rail)rail.append(zoom,peek);
+  else if(!move&&zoom.parentNode===rail)origin.after(zoom,peek);
+}
 function sizeFinder(){
+  const r=getAspect();
+  arrangeViewfinderControls(phoneSideways.matches,r<1);
   const stageStyle = getComputedStyle(stage);
   const inset = side => parseFloat(stageStyle['padding' + side]) || 0;
   const sw = stage.clientWidth - inset('Left') - inset('Right');
   const sh = stage.clientHeight - inset('Top') - inset('Bottom');
   if (sw <= 0 || sh <= 0) return;
-  const r = getAspect();
   let fw = sw, fh = sw / r;
   if (fh > sh) { fh = sh; fw = sh * r; }
   frame.style.width = Math.floor(fw) + 'px';
@@ -2647,12 +2687,38 @@ $('clear-gallery').onclick = async () => {
 // Resize & Lifecycle
 new ResizeObserver(() => { sizeFinder(); renderSliderVisuals(sliderCurrent); }).observe(stage);
 new ResizeObserver(() => renderSliderVisuals(sliderCurrent)).observe(trackEl);
+const rotationHistory=[];
+let rotationSettleTimer=0, rotationFinishTimer=0;
+function cameraRotationSnapshot(){
+  let hw='–';
+  try{const value=videoTrack?.getSettings?.().zoom;if(Number.isFinite(value))hw=value.toFixed(2);}catch{}
+  const landscape=window.matchMedia('(orientation: landscape)').matches;
+  return (landscape?'Landscape':'Portrait')+' · video '+v.videoWidth+'×'+v.videoHeight+
+    ' · view '+frame.clientWidth+'×'+frame.clientHeight+'\n'+
+    'Match '+getAspect().toFixed(3)+' · steady '+(steadyFraming?'on':'off')+
+    ' · zoom '+zoomVal.toFixed(2)+'/'+liveDigitalZoom.toFixed(2)+'/'+hw+'\n'+
+    'Overlay '+Number($('scale').value)+'% · '+Number($('angle').value)+'° · '+dx.toFixed(3)+','+dy.toFixed(3);
+}
+function showRotationDetails(){
+  $('rotation-report').value=[...rotationHistory,cameraRotationSnapshot()].join('\n\n');
+  if(!$('rotation-dialog').open)$('rotation-dialog').showModal();
+}
+$('rotation-details-btn').onclick=showRotationDetails;
 function reframeAfterTurn(){
   pointers.clear();
   draggingSplit=false;
   requestAnimationFrame(sizeFinder);
-  setTimeout(sizeFinder,120);
-  setTimeout(sizeFinder,350);
+  clearTimeout(rotationSettleTimer);
+  clearTimeout(rotationFinishTimer);
+  rotationSettleTimer=setTimeout(sizeFinder,120);
+  rotationFinishTimer=setTimeout(()=>{
+    sizeFinder();
+    if(stream){
+      const state=cameraRotationSnapshot();
+      if(rotationHistory.at(-1)!==state)rotationHistory.push(state);
+      if(rotationHistory.length>3)rotationHistory.shift();
+    }
+  },650);
 }
 window.addEventListener('orientationchange',reframeAfterTurn);
 window.matchMedia('(orientation: portrait)').addEventListener?.('change',reframeAfterTurn);
