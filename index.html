@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#17221e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Then & Now">
-<title>Then &amp; Now Camera</title>
+<meta name="apple-mobile-web-app-title" content="Then &amp; Now Thunder Bay">
+<title>Then &amp; Now Thunder Bay</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -1010,6 +1010,31 @@ body{background:#11120f}
 .gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px #e6dbc5}
 .gs-thumb::after{inset:43%;background:#35251b;box-shadow:0 0 0 1px #d7c8a9}
 .game-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #c6b797,0 2px 6px #000c,0 0 0 4px #b6a38133}
+/* Etched optical viewfinder. Preview only; never part of capture. */
+#finder-marks{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fff2d5;
+  box-shadow:inset 0 0 28px 8px #16130f40;container-type:size}
+#finder-marks svg{position:absolute;display:block;fill:none;stroke:currentColor;
+  stroke-width:1px;filter:drop-shadow(0 0 1px #100e0b) drop-shadow(0 1px 1px #100e0b);
+  opacity:.72}
+#finder-marks .finder-brackets{inset:0;width:100%;height:100%}
+.finder-brackets path{vector-effect:non-scaling-stroke}
+.finder-brackets .outer{stroke-width:1.5px}
+.finder-brackets .inner{opacity:.6}
+#finder-marks .finder-focus{width:56%;height:60%;top:50%;left:50%;
+  transform:translate(-50%,-50%);opacity:.85}
+.finder-scale{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font:600 clamp(9px,1.9vw,12px)/1 ui-monospace,monospace;letter-spacing:.13em;
+  opacity:.8;text-shadow:0 1px 2px #000,0 0 3px #000}
+.finder-scale b{color:#ffd089}
+#finder:has(#zoom-pills:not([hidden])) .finder-scale{bottom:54px}
+@container (max-height:220px){
+  #finder:has(#zoom-pills:not([hidden])) .finder-scale{display:none}
+}
+.brand h1 span{white-space:nowrap}
+@media(max-width:480px){
+  .brand h1{white-space:normal;font-size:clamp(.94rem,4vw,1.13rem);line-height:1.05}
+  .brand h1 span{display:block;font-size:.72em;letter-spacing:.065em}
+}
 </style>
 </head>
 <body>
@@ -1018,7 +1043,7 @@ body{background:#11120f}
   <header id="topbar">
     <div class="brand">
       <img src="favicon.png" alt="" onerror="this.style.display='none'">
-      <h1>Then &amp; Now</h1>
+      <h1>Then &amp; Now <span>Thunder Bay</span></h1>
     </div>
     <div class="top-tools">
       <div id="ratio-wrap">
@@ -1041,6 +1066,7 @@ body{background:#11120f}
         <button id="tools-btn" aria-label="Camera options" aria-expanded="false" aria-controls="tools-menu">•••</button>
         <div id="tools-menu" hidden>
           <button id="grid-btn" aria-pressed="false">Grid</button>
+          <button id="finder-marks-btn" aria-pressed="true">Viewfinder Marks</button>
           <button id="autosave-btn" aria-pressed="false">Auto-Save</button>
         </div>
       </div>
@@ -1057,7 +1083,18 @@ body{background:#11120f}
         <canvas id="outline-layer" hidden aria-hidden="true"></canvas>
       </div>
       <div id="grid" hidden></div>
-      <div class="screen-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div id="finder-marks" aria-hidden="true">
+        <svg class="finder-brackets" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="outer" d="M5 23V6H18 M82 6H95V23 M5 77V94H18 M82 94H95V77"/>
+          <path class="inner" d="M7 19V9H15 M85 9H93V19 M7 81V91H15 M85 91H93V81"/>
+        </svg>
+        <svg class="finder-focus" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M4 24V6H22 M98 6H116V24 M4 76V94H22 M98 94H116V76"/>
+          <circle cx="60" cy="50" r="31"/>
+          <path d="M60 46v8m-4-4h8"/>
+        </svg>
+        <span class="finder-scale">−3·2·1·<b>0</b>·1·2·3+</span>
+      </div>
       <div id="split-line" hidden aria-label="Split comparison divider">
         <div id="split-handle">↔</div>
       </div>
@@ -1640,6 +1677,15 @@ $('grid-btn').onclick = () => {
   const on = $('grid').hidden;
   $('grid').hidden = !on;
   $('grid-btn').setAttribute('aria-pressed', String(on));
+};
+
+const finderMarksButton = $('finder-marks-btn'), finderMarks = $('finder-marks');
+try { finderMarks.hidden = localStorage.getItem('tn_finder_marks') === 'off'; } catch {}
+finderMarksButton.setAttribute('aria-pressed', String(!finderMarks.hidden));
+finderMarksButton.onclick = () => {
+  finderMarks.hidden = !finderMarks.hidden;
+  finderMarksButton.setAttribute('aria-pressed', String(!finderMarks.hidden));
+  try { localStorage.setItem('tn_finder_marks', finderMarks.hidden ? 'off' : 'on'); } catch {}
 };
 
 function syncAutoSaveUI(){
