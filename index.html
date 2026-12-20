@@ -740,6 +740,12 @@ input[type="range"].smooth-range::-moz-range-thumb{
   padding:4px 0;
 }
 .shot-card{
+  padding:0;
+  gap:0;
+  width:100%;
+  text-align:left;
+  align-items:stretch;
+  justify-content:flex-start;
   background:var(--surface);
   border:1px solid var(--line);
   border-radius:12px;
@@ -756,6 +762,7 @@ input[type="range"].smooth-range::-moz-range-thumb{
   display:block;
 }
 .shot-meta{
+  gap:6px;
   padding:6px 8px;
   font-size:.76rem;
   color:var(--soft);
@@ -1257,7 +1264,7 @@ body{background:#11120f}
 </div>
 
 <!-- Result Preview Modal -->
-<section id="result-modal" class="modal" hidden aria-label="Captured photo">
+<section id="result-modal" class="modal" role="dialog" aria-modal="true" hidden aria-label="Captured photo">
   <div class="modal-head">
     <div><h2 id="result-title">Your New Photo</h2><small id="result-size" style="color:var(--soft)"></small></div>
     <button id="result-close">Back</button>
@@ -1306,7 +1313,7 @@ body{background:#11120f}
 </section>
 
 <!-- Filmstrip Gallery Modal -->
-<section id="gallery-modal" class="modal" hidden aria-label="Saved filmstrip">
+<section id="gallery-modal" class="modal" role="dialog" aria-modal="true" hidden aria-label="Saved filmstrip">
   <div class="modal-head">
     <h2>Filmstrip</h2>
     <div style="display:flex;gap:6px">
@@ -2305,8 +2312,11 @@ function revokeActiveShot(){
 }
 
 function hasComparison(shot){return Boolean(shot && (shot.referenceURL || shot.originalCompareURL));}
-function openResultModal(item){
+let filmstripReturn=null;
+function openResultModal(item, fromCard=null){
   revokeActiveShot();
+  filmstripReturn=fromCard?{card:fromCard,scroll:$('gallery-modal').querySelector('.modal-body').scrollTop}:null;
+  if(filmstripReturn)$('gallery-modal').hidden=true;
   activeShot = {
     ...item,
     cleanURL: URL.createObjectURL(item.cleanBlob),
@@ -2323,13 +2333,25 @@ function openResultModal(item){
       $(name+'-'+key).value=initial[name]?.[key]||def;
     }
   }
-  activeExportView = 'clean';
+  activeExportView = fromCard&&hasComparison(activeShot)?'compare':'clean';
   $('export-seg').hidden = !hasComparison(activeShot);
   $('delete-shot').hidden = item.id == null;
   $('include-clean').checked=false;
   clearExportFeedback();
   $('result-modal').hidden = false;
   syncResultView();
+  if(activeExportView==='compare')refreshCompare();
+  if(fromCard)$('result-close').focus({preventScroll:true});
+}
+function returnFromResult(){
+  const back=filmstripReturn; filmstripReturn=null;
+  $('result-modal').hidden=true;
+  revokeActiveShot();
+  if(back){
+    $('gallery-modal').hidden=false;
+    $('gallery-modal').querySelector('.modal-body').scrollTop=back.scroll;
+    (back.card.isConnected?back.card:$('gallery-close')).focus({preventScroll:true});
+  }
 }
 function syncResultView(){
   if (!activeShot) return;
@@ -2415,10 +2437,7 @@ $('view-clean').onclick = () => {
   activeExportView='clean'; compareRevision++; clearTimeout(compareTick); clearExportFeedback(); syncResultView();
 };
 $('view-compare').onclick = () => { activeExportView = 'compare'; syncResultView(); refreshCompare(); };
-$('result-close').onclick = () => {
-  $('result-modal').hidden = true;
-  revokeActiveShot();
-};
+$('result-close').onclick = returnFromResult;
 
 function comparisonFilename(shot){return shot.filename.replace(/\.jpg$/i,'-then-and-now.png');}
 function clearExportFeedback(){
@@ -2478,10 +2497,11 @@ $('save-shot').onclick=()=>saveOrShare(activeExportView!=='compare'
 $('delete-shot').onclick = async () => {
   if (!activeShot || activeShot.id == null) return;
   await dbDelete(activeShot.id);
-  $('result-modal').hidden = true;
-  revokeActiveShot();
+  const fromFilmstrip=!!filmstripReturn;
+  if(fromFilmstrip)filmstripReturn.card=$('gallery-close');
+  returnFromResult();
   refreshFilmstripBadge();
-  if (!$('gallery-modal').hidden) renderGallery();
+  if(fromFilmstrip)renderGallery();
   toast('Photo removed');
 };
 
@@ -2505,12 +2525,13 @@ async function renderGallery(){
   for (const item of items) {
     const url = URL.createObjectURL(item.cleanBlob);
     galleryURLs.push(url);
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type='button';
     card.className = 'shot-card';
     const d = new Date(item.createdAt);
     const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     card.innerHTML = `<img src="${url}" alt="Saved photo"><div class="shot-meta"><span>${timeStr}</span><span>${(item.referenceBlob || item.compareBlob) ? 'Then & Now' : 'Clean'}</span></div>`;
-    card.onclick = () => openResultModal(item);
+    card.onclick = () => openResultModal(item,card);
     grid.append(card);
   }
 }
