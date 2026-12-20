@@ -1035,6 +1035,40 @@ body{background:#11120f}
   .brand h1{white-space:normal;font-size:clamp(.94rem,4vw,1.13rem);line-height:1.05}
   .brand h1 span{display:block;font-size:.72em;letter-spacing:.065em}
 }
+
+/* Print-style comparison editor inside the existing result screen. */
+#result-modal .modal-body{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;overflow:auto}
+.result-preview{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;position:relative}
+.result-preview img{display:block}
+#compare-editor{display:grid;gap:9px;align-content:start;padding:10px;
+  border:1px solid var(--line);border-radius:13px;background:var(--surface);min-width:0}
+#compare-editor fieldset{min-width:0;border:1px solid var(--line);border-radius:9px;margin:0;padding:5px 8px 8px}
+.compare-include{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--soft);padding:2px 1px;min-height:32px}
+.compare-include input{height:17px;width:17px;accent-color:var(--gold)}
+#download-pair{display:flex;gap:8px}
+#download-pair button{flex:1;min-height:40px}
+#compare-editor textarea{width:100%;min-height:75px;resize:vertical;padding:9px;
+  color:#151412;background:#f8f5ed;border:1px solid #a29c8d;border-radius:4px;
+  font:500 .91rem/1.4 "Courier New",Courier,monospace;}
+#compare-editor .compare-include{display:flex;align-items:center;gap:8px}
+#compare-editor .compare-include input{width:17px;height:17px;min-height:0}
+#compare-editor legend{color:var(--gold);font:600 1rem Georgia,serif;padding-inline:5px}
+#compare-editor label{display:grid;min-width:0;gap:3px;color:var(--soft);font-size:.79rem}
+#compare-editor select,#compare-editor input{width:100%;min-width:0;min-height:38px;padding:6px;
+  font:inherit;color:var(--cream);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+#compare-editor :focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.compare-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.compare-value{grid-column:1/-1}
+#compare-status{position:absolute;bottom:0;left:50%;transform:translateX(-50%);margin:0;padding:4px 9px;
+  border-radius:7px;background:#121412e8;color:var(--cream);font-size:.8rem;text-align:center;max-width:94%;width:max-content;pointer-events:none}
+#compare-status:empty{display:none}
+#result-modal.composing .modal-body{grid-template-rows:minmax(145px,1fr) auto;gap:9px;align-content:start}
+#result-modal.composing .result-preview img{max-height:45dvh}
+@media (orientation:landscape) and (min-width:620px){
+  #result-modal.composing .modal-body{grid-template-columns:minmax(0,1fr) clamp(230px,35%,315px);grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}
+  #result-modal.composing .result-preview img{max-height:100%}
+  #compare-editor{overflow:auto;overscroll-behavior:contain}
+}
 </style>
 </head>
 <body>
@@ -1226,12 +1260,38 @@ body{background:#11120f}
     <button id="result-close">Back</button>
   </div>
   <div class="modal-body">
-    <img id="result-img" alt="Captured photo">
+    <div class="result-preview"><img id="result-img" alt="Captured photo"><p id="compare-status" role="status"></p></div>
+    <form id="compare-editor" hidden aria-label="Then and Now export settings">
+      <label>Layout<select id="compare-layout"><option value="stack">Top and bottom</option><option value="side">Side by side</option></select></label>
+      <fieldset><legend>Then (old) photo</legend><div class="compare-fields">
+      <label>Date label<select id="then-kind"><option value="none">No label</option><option value="year">Year only</option><option value="date">Full date</option><option value="unknown">Date unknown</option></select></label>
+      <label id="then-colour-row" hidden>Label colour<select id="then-colour"><option value="auto">Auto contrast</option><option value="white">White</option><option value="black">Black</option><option value="red">Red</option><option value="blue">Blue</option><option value="gold">Gold</option></select></label>
+      <label id="then-align-row" hidden>Position<select id="then-align"><option value="right">Top right</option><option value="left">Top left</option></select></label>
+      <label class="compare-value" id="then-year-row" hidden>Year<input id="then-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1954"></label>
+      <label class="compare-value" id="then-date-row" hidden>Calendar date<input id="then-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+    </div></fieldset>
+      <fieldset><legend>Now (new) photo</legend><div class="compare-fields">
+      <label>Date label<select id="now-kind"><option value="none">No label</option><option value="year">Year only</option><option value="date">Full date</option><option value="unknown">Date unknown</option></select></label>
+      <label id="now-colour-row" hidden>Label colour<select id="now-colour"><option value="auto">Auto contrast</option><option value="white">White</option><option value="black">Black</option><option value="red">Red</option><option value="blue">Blue</option><option value="gold">Gold</option></select></label>
+      <label id="now-align-row" hidden>Position<select id="now-align"><option value="right">Top right</option><option value="left">Top left</option></select></label>
+      <label class="compare-value" id="now-year-row" hidden>Year<input id="now-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1954"></label>
+      <label class="compare-value" id="now-date-row" hidden>Calendar date<input id="now-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+    </div></fieldset>
+      <fieldset><legend>Photo note</legend>
+        <label class="compare-include"><input id="compare-note-on" type="checkbox"> Add a note below the photos</label>
+        <label id="compare-note-row" hidden>Short note <textarea id="compare-note" maxlength="360" rows="3" placeholder="A few sentences about the place or the moment…"></textarea></label>
+      </fieldset>
+    </form>
   </div>
   <div class="modal-foot">
     <div class="seg" id="export-seg" style="justify-content:center" hidden>
       <button id="view-clean" aria-pressed="true" style="flex:1">Clean Photo</button>
       <button id="view-compare" aria-pressed="false" style="flex:1">Then &amp; Now</button>
+    </div>
+    <label class="compare-include" id="include-clean-row" hidden><input id="include-clean" type="checkbox"> Include the clean new photo</label>
+    <div id="download-pair" hidden aria-label="Download both exports">
+      <button id="download-comparison">Download comparison</button>
+      <button id="download-clean">Download new photo</button>
     </div>
     <div class="modal-actions">
       <button id="delete-shot" style="flex:0 0 auto;color:var(--danger)" hidden>Delete</button>
@@ -1301,7 +1361,7 @@ function toast(msg, ms = 2400){
 
 // Built-in Sample SVG Scene
 const sceneSVG = old => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">' +
+  '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">' +
   '<rect width="900" height="600" fill="' + (old ? '#a29176' : '#7ea0a2') + '"/>' +
   '<path d="M0 415L235 325 687 330 900 395V600H0Z" fill="' + (old ? '#6d5c48' : '#556340') + '"/>' +
   '<path d="M150 600L387 430 530 430 782 600Z" fill="' + (old ? '#b5a181' : '#b8ae90') + '"/>' +
@@ -2004,49 +2064,157 @@ async function refreshFilmstripBadge(){
   } catch (_) {}
 }
 
-// Build Side-by-Side "Then & Now" Comparison Blob
-function makeCompareBlob(cleanCanvas){
-  return new Promise(resolve => {
-    if (ref.hidden || !ref.naturalWidth) return resolve(null);
-    // Bound the comparison canvas only; the clean photo keeps its captured detail.
-    const fit = Math.min(1, 1920 / cleanCanvas.width, 3400 / cleanCanvas.height,
-      Math.sqrt(3400000 / (cleanCanvas.width * cleanCanvas.height)));
-    const w = Math.max(1, Math.floor(cleanCanvas.width * fit));
-    const h = Math.max(1, Math.floor(cleanCanvas.height * fit));
-    const gap = Math.max(8, Math.round(w * 0.012));
-    const pad = Math.max(14, Math.round(w * 0.02));
-    const labelH = Math.max(28, Math.round(h * 0.055));
-    const out = document.createElement('canvas');
-    out.width = w * 2 + gap + pad * 2;
-    out.height = h + pad * 2 + labelH;
-    const ctx = out.getContext('2d');
-    if (!ctx) return resolve(null);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = '#17221e';
-    ctx.fillRect(0, 0, out.width, out.height);
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(pad, pad, w, h);
-    ctx.clip();
-    ctx.fillStyle = '#0e1512';
-    ctx.fillRect(pad, pad, w, h);
-    const scale = Math.max(w / ref.naturalWidth, h / ref.naturalHeight);
-    const rw = ref.naturalWidth * scale, rh = ref.naturalHeight * scale;
-    ctx.drawImage(ref, pad + (w - rw) / 2, pad + (h - rh) / 2, rw, rh);
-    ctx.restore();
+const labelColours = {white:'#ffffff',black:'#121212',red:'#ec4148',blue:'#4b9bff',gold:'#ffc55f'};
+const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const panelNames = ['then','now'];
+function labelText(p, name){
+  if (p.kind === 'unknown') return 'Date unknown';
+  if (p.kind === 'year') {
+    if (/^[0-9]{4}$/.test(p.year) && +p.year > 0) return p.year;
+    throw Error('Enter a four-digit year for the '+name+' photo.');
+  }
+  if (p.kind === 'date') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.date);
+    if (m && +m[1] && months[+m[2]-1] && +m[3] >= 1 && +m[3] <= 31) return months[+m[2]-1]+' '+Number(m[3])+', '+Number(m[1]);
+    throw Error('Choose a calendar date for the '+name+' photo.');
+  }
+  return '';
+}
+function imgFromURL(url){
+  return new Promise((resolve,reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = url;
+  });
+}
+function encodeJPEG(canvas, quality){
+  return new Promise((resolve,reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('Could not create image')), 'image/jpeg',quality));
+}
+async function snapshotReference(){
+  if (ref.hidden || !ref.naturalWidth || !ref.naturalHeight) return null;
+  const w=ref.naturalWidth,h=ref.naturalHeight,s=Math.min(1,2560/Math.max(w,h),Math.sqrt(4200000/(w*h)));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+  const ctx=c.getContext('2d');
+  if(!ctx) return null;
+  ctx.imageSmoothingQuality='high';
+  ctx.fillStyle='#101212'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(ref,0,0,c.width,c.height);
+  return encodeJPEG(c,0.96);
+}
+function legacyThenRect(clean,legacy){
+  const cw=clean.naturalWidth,ch=clean.naturalHeight;
+  const fit=Math.min(1,1920/cw,3400/ch,Math.sqrt(3400000/(cw*ch)));
+  const w=Math.max(1,Math.floor(cw*fit)), h=Math.max(1,Math.floor(ch*fit));
+  const gap=Math.max(8,Math.round(w*.012)),pad=Math.max(14,Math.round(w*.02)),labelH=Math.max(28,Math.round(h*.055));
+  if(legacy.naturalWidth!==2*w+gap+2*pad || legacy.naturalHeight!==h+2*pad+labelH) throw Error('This older comparison cannot be rearranged.');
+  return [pad,pad,w,h];
+}
+function drawDate(ctx,label,colour,align,x,y,w,h){
+  if (!label) return;
+  const inset=Math.max(5,Math.round(Math.min(w,h)*.034));
+  const max=Math.max(1,Math.round(w*.84)), left=align==='left', anchor=left?x+inset:x+w-inset, top=y+inset;
+  ctx.save();
+  const font=n=>'600 '+n+'px system-ui, sans-serif';
+  let size=Math.max(12,Math.round(Math.min(w,h)*.105));
+  ctx.font=font(size);
+  const width=ctx.measureText(label).width;
+  if(width>max){size=Math.max(1,Math.floor(size*max/width));ctx.font=font(size);}
+  ctx.textAlign=left?'left':'right'; ctx.textBaseline='top';
+  const tw=Math.max(1,Math.ceil(ctx.measureText(label).width));
+  let darkInk=false;
+  try{
+    let sum=0,count=0;
+    for(let i=1;i<=4;i++) for(let j=1;j<=3;j++){
+      const px=Math.max(x,Math.min(x+w-1,Math.round(anchor+(left?1:-1)*tw*i/5)));
+      const py=Math.max(y,Math.min(y+h-1,Math.round(top+size*j/4)));
+      const rgb=ctx.getImageData(px,py,1,1).data;
+      sum+=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722); count++;
+    }
+    darkInk=sum/count>145;
+  }catch{}
+  const ink=labelColours[colour] || (darkInk?labelColours.black:labelColours.white);
+  ctx.fillStyle=ink; ctx.fillText(label,anchor,top);
+  ctx.restore();
+}
 
-    ctx.drawImage(cleanCanvas, pad + w + gap, pad, w, h);
+function wrapNote(ctx, text, max){
+  const lines=[];
+  for(const paragraph of text.split('\n')){
+    if(!paragraph.trim()){lines.push('');continue;}
+    let line='';
+    for(const word of paragraph.trim().split(/\s+/)){
+      const combined=line?line+' '+word:word;
+      if(ctx.measureText(combined).width<=max){line=combined;continue;}
+      if(line)lines.push(line);
+      line='';
+      for(const ch of word){
+        if(line && ctx.measureText(line+ch).width>max){lines.push(line);line='';}
+        line+=ch;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function sizeNote(ctx,text,width,photoShort){
+  const pad=Math.max(12,Math.round(Math.min(width,photoShort)*.052));
+  const size=Math.max(12,Math.min(Math.round(width*.044),Math.round(photoShort*.05)));
+  const font='500 '+size+'px "Courier New", Courier, monospace';
+  const lineH=Math.ceil(size*1.45);
+  ctx.font=font;
+  const lines=wrapNote(ctx,text,width-pad*2);
+  return {pad,font,lineH,lines,height:pad*2+lines.length*lineH};
+}
+function drawNote(ctx,n,x,y,w){
+  ctx.save();
+  const paper=ctx.createLinearGradient(x,y,x+w,y+n.height);
+  paper.addColorStop(0,'#f2ecdf');paper.addColorStop(.37,'#fbf9f1');paper.addColorStop(.78,'#f8f5eb');paper.addColorStop(1,'#ede7d8');
+  ctx.fillStyle=paper;ctx.fillRect(x,y,w,n.height);
+  // Fine paper grain, kept far lighter than the letters.
+  ctx.fillStyle='rgba(128,111,77,.11)';
+  for(let i=0;i<220;i++){
+    const px=5+((i*1327)%997)/997*Math.max(1,w-10);
+    const py=5+((i*1637)%991)/991*Math.max(1,n.height-10);
+    ctx.fillRect(x+px,y+py,1+i%2,1);
+  }
+  ctx.font=n.font;ctx.fillStyle='#121110';ctx.textAlign='left';ctx.textBaseline='top';
+  n.lines.forEach((line,i)=>ctx.fillText(line,x+n.pad,y+n.pad+i*n.lineH));
+  ctx.restore();
+}
 
-    ctx.fillStyle = '#f3c581';
-    ctx.font = `600 ${Math.round(labelH * 0.56)}px Georgia, serif`;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    const ty = pad + h + labelH / 2 + 2;
-    ctx.fillText('Then', pad + w / 2, ty);
-    ctx.fillText('Now', pad + w + gap + w / 2, ty);
-
-    out.toBlob(b => resolve(b), 'image/jpeg', 0.93);
+function composeComparison(clean,old,legacyRect,settings){
+  const cw=clean.naturalWidth,ch=clean.naturalHeight;
+  const fit=Math.min(1,2300/cw,2100/ch,Math.sqrt(3500000/(cw*ch)));
+  const w=Math.max(1,Math.floor(cw*fit)), h=Math.max(1,Math.floor(ch*fit));
+  const gutter=Math.max(3,Math.round(Math.min(w,h)*.012)), stack=settings.layout==='stack';
+  const out=document.createElement('canvas');
+  const ctx=out.getContext('2d');
+  if (!ctx) throw Error('Could not compose photos.');
+  const width=(stack?w:w*2)+gutter*(stack?2:3), photoH=(stack?h*2:h)+gutter*(stack?3:2);
+  const noteText=settings.noteOn ? String(settings.note||'').slice(0,360).trim() : '';
+  const note=noteText ? sizeNote(ctx,noteText,width-2*gutter,Math.min(w,h)) : null;
+  out.width=width; out.height=photoH+(note?note.height+gutter:0);
+  ctx.imageSmoothingQuality='high'; ctx.fillStyle='#000'; ctx.fillRect(0,0,out.width,out.height);
+  const x1=gutter,y1=gutter,x2=stack?gutter:w+2*gutter,y2=stack?h+2*gutter:gutter;
+  // Match the camera frame without applying the live overlay, outline or viewfinder marks.
+  const ow=old.naturalWidth,oh=old.naturalHeight,srcW=Math.min(ow,oh*w/h),srcH=srcW*h/w;
+  ctx.drawImage(old,...(legacyRect||[(ow-srcW)/2,(oh-srcH)/2,srcW,srcH]),x1,y1,w,h);
+  ctx.drawImage(clean,x2,y2,w,h);
+  drawDate(ctx,labelText(settings.then,'Then'),settings.then.colour,settings.then.align,x1,y1,w,h);
+  drawDate(ctx,labelText(settings.now,'Now'),settings.now.colour,settings.now.align,x2,y2,w,h);
+  if(note)drawNote(ctx,note,gutter,photoH,width-2*gutter);
+  return out;
+}
+async function dbSaveCompareSettings(id, settings){
+  const db=await openDB();
+  return new Promise((resolve,reject) => {
+    const tx=db.transaction(STORE,'readwrite'), os=tx.objectStore(STORE), req=os.get(id);
+    req.onsuccess=()=>{if(req.result) os.put({...req.result,compareSettings:settings});};
+    tx.oncomplete=()=>{db.close();resolve();};
+    tx.onabort=()=>{db.close();reject(tx.error);};
   });
 }
 
@@ -2087,6 +2255,7 @@ $('capture').onclick = async () => {
   // Keep real source pixels rather than enlarging a digital crop.
   c.width = Math.max(1, Math.round(cw));
   c.height = Math.max(1, Math.round(ch));
+  const referenceResult = snapshotReference().catch(() => null);
   let cleanBlob = null;
   try {
     const ctx = c.getContext('2d');
@@ -2099,13 +2268,14 @@ $('capture').onclick = async () => {
   $('capture').disabled = !stream && !isDemo;
   if (!cleanBlob) { toast('Could not capture frame'); return; }
 
-  const compareBlob = await makeCompareBlob(c).catch(() => null);
+  const referenceBlob = await referenceResult;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const filename = (demo ? 'then-and-now-sample-' : 'rephoto-') + stamp + '.jpg';
 
+  const shot = { cleanBlob, referenceBlob, filename, createdAt: Date.now() };
   let savedId = null;
   try {
-    savedId = await dbAdd({ cleanBlob, compareBlob, filename, createdAt: Date.now() });
+    savedId = await dbAdd(shot);
     refreshFilmstripBadge();
   } catch (_) {}
 
@@ -2113,69 +2283,163 @@ $('capture').onclick = async () => {
     triggerDownload(cleanBlob, filename);
     toast('Saved to Filmstrip & Downloads');
   } else {
-    openResultModal({ id: savedId, cleanBlob, compareBlob, filename, createdAt: Date.now() });
+    openResultModal({ ...shot, id: savedId });
   }
 };
 
 // Result Modal
+let compareRevision=0, compareTick=null;
 function revokeActiveShot(){
+  compareRevision++;
+  clearTimeout(compareTick);
   if (!activeShot) return;
-  if (activeShot.cleanURL) URL.revokeObjectURL(activeShot.cleanURL);
-  if (activeShot.compareURL) URL.revokeObjectURL(activeShot.compareURL);
+  for (const k of ['cleanURL','referenceURL','originalCompareURL','compareURL']) {
+    if (activeShot[k]) URL.revokeObjectURL(activeShot[k]);
+  }
   activeShot = null;
 }
 
+function hasComparison(shot){return Boolean(shot && (shot.referenceURL || shot.originalCompareURL));}
 function openResultModal(item){
   revokeActiveShot();
   activeShot = {
     ...item,
     cleanURL: URL.createObjectURL(item.cleanBlob),
-    compareURL: item.compareBlob ? URL.createObjectURL(item.compareBlob) : null
+    referenceURL: item.referenceBlob ? URL.createObjectURL(item.referenceBlob) : null,
+    originalCompareURL: item.compareBlob ? URL.createObjectURL(item.compareBlob) : null,
+    compareBlob: null, compareURL: null
   };
+  const initial=item.compareSettings||{};
+  $('compare-layout').value=initial.layout||'stack';
+  $('compare-note-on').checked=Boolean(initial.noteOn);
+  $('compare-note').value=initial.note||'';
+  for(const name of panelNames){
+    for(const [key,def] of Object.entries({kind:'none',year:'',date:'',colour:'auto',align:'right'})){
+      $(name+'-'+key).value=initial[name]?.[key]||def;
+    }
+  }
   activeExportView = 'clean';
-  $('export-seg').hidden = !activeShot.compareURL;
+  $('export-seg').hidden = !hasComparison(activeShot);
   $('delete-shot').hidden = item.id == null;
-  syncResultView();
+  $('include-clean').checked=false;
+  $('download-pair').hidden=true;
   $('result-modal').hidden = false;
+  syncResultView();
 }
-
 function syncResultView(){
   if (!activeShot) return;
-  const isCompare = activeExportView === 'compare' && activeShot.compareURL;
+  const isCompare=activeExportView==='compare' && hasComparison(activeShot);
   $('view-clean').setAttribute('aria-pressed', String(!isCompare));
   $('view-compare').setAttribute('aria-pressed', String(isCompare));
   $('result-title').textContent = isCompare ? 'Then & Now' : 'Your New Photo';
-  const image = $('result-img');
-  $('result-size').textContent = '';
-  image.onload = () => {
-    if (image.naturalWidth && image.naturalHeight) {
-      $('result-size').textContent = `${image.naturalWidth} × ${image.naturalHeight} px`;
+  $('result-modal').classList.toggle('composing',isCompare);
+  $('compare-editor').hidden=!isCompare;
+  $('include-clean-row').hidden=!isCompare;
+  if(!isCompare)$('download-pair').hidden=true;
+  $('save-shot').textContent=isCompare?'Save or Share Then & Now':'Save or Share Photo';
+  $('save-shot').disabled=isCompare && !activeShot.compareBlob;
+  const image=$('result-img'), url=isCompare ? activeShot.compareURL : activeShot.cleanURL;
+  image.alt=isCompare?'Then and Now comparison':'Captured photo';
+  if(!isCompare) $('compare-status').textContent='';
+  if(!url){
+    image.hidden=true;
+    $('result-size').textContent='';
+  } else {
+    image.hidden=false;
+    if(image.getAttribute('src')!==url){
+      $('result-size').textContent='';
+      image.onload=()=>{if(image.naturalWidth&&image.naturalHeight) $('result-size').textContent=image.naturalWidth+' × '+image.naturalHeight+' px';};
+      image.src=url;
+      if(image.complete)image.onload();
     }
-  };
-  image.src = isCompare ? activeShot.compareURL : activeShot.cleanURL;
-  if (image.complete) image.onload();
+  }
 }
-
-$('view-clean').onclick = () => { activeExportView = 'clean'; syncResultView(); };
-$('view-compare').onclick = () => { activeExportView = 'compare'; syncResultView(); };
+function settingsFromEditor(){
+  const settings={layout:$('compare-layout').value,noteOn:$('compare-note-on').checked,note:$('compare-note').value};
+  $('compare-note-row').hidden=!settings.noteOn;
+  for(const name of panelNames){
+    const panel=settings[name]={};
+    for(const key of ['kind','colour','align','year','date']) panel[key]=$(name+'-'+key).value;
+    $(name+'-colour-row').hidden=panel.kind==='none';
+    $(name+'-align-row').hidden=panel.kind==='none';
+    $(name+'-year-row').hidden=panel.kind!=='year';
+    $(name+'-date-row').hidden=panel.kind!=='date';
+  }
+  return settings;
+}
+function refreshCompare(){
+  clearTimeout(compareTick);
+  if(activeExportView!=='compare'||!hasComparison(activeShot))return;
+  const shot=activeShot, version=++compareRevision;
+  const current=()=>shot===activeShot && version===compareRevision && activeExportView==='compare';
+  const settings=settingsFromEditor();
+  shot.compareBlob=null;
+  $('save-shot').disabled=true;
+  $('download-pair').hidden=true;
+  try{for(const name of panelNames) labelText(settings[name],name==='then'?'Then':'Now');}
+  catch(e){$('compare-status').textContent=e.message; return;}
+  $('compare-status').textContent='Updating preview…';
+  compareTick=setTimeout(async()=>{
+    try{
+      const [clean,old]=await (shot.loadedPair ||= Promise.all([imgFromURL(shot.cleanURL),imgFromURL(shot.referenceURL||shot.originalCompareURL)]));
+      if(!current())return;
+      const legacy=shot.referenceURL?null:legacyThenRect(clean,old);
+      const canvas=composeComparison(clean,old,legacy,settings);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not create comparison')),'image/png'));
+      if(!current())return;
+      const prev=shot.compareURL;
+      shot.compareBlob=blob; shot.compareURL=URL.createObjectURL(blob);
+      $('compare-status').textContent='';
+      syncResultView();
+      if(prev)URL.revokeObjectURL(prev);
+      if(shot.id!=null)dbSaveCompareSettings(shot.id,settings).catch(()=>{});
+    }catch(e){
+      if(!current())return;
+      $('compare-status').textContent=e?.message==='This older comparison cannot be rearranged.'?e.message:'Could not prepare the comparison. Try switching layouts.';
+    }
+  },220);
+}
+$('compare-editor').onsubmit=e=>e.preventDefault();
+$('compare-editor').addEventListener('input',refreshCompare);
+$('compare-editor').addEventListener('change',refreshCompare);
+$('view-clean').onclick = () => { activeExportView = 'clean'; compareRevision++; clearTimeout(compareTick); syncResultView(); };
+$('view-compare').onclick = () => { activeExportView = 'compare'; syncResultView(); refreshCompare(); };
 $('result-close').onclick = () => {
   $('result-modal').hidden = true;
   revokeActiveShot();
 };
 
+function comparisonFilename(shot){return shot.filename.replace(/\.jpg$/i,'-then-and-now.png');}
+$('include-clean').onchange=()=>{$('download-pair').hidden=true;};
+$('download-comparison').onclick=()=>{
+  if(activeShot?.compareBlob)triggerDownload(activeShot.compareBlob,comparisonFilename(activeShot));
+};
+$('download-clean').onclick=()=>{
+  if(activeShot?.cleanBlob)triggerDownload(activeShot.cleanBlob,activeShot.filename);
+};
 $('save-shot').onclick = async () => {
-  if (!activeShot) return;
-  const isCompare = activeExportView === 'compare' && activeShot.compareBlob;
-  const blob = isCompare ? activeShot.compareBlob : activeShot.cleanBlob;
-  const name = isCompare ? activeShot.filename.replace(/\.jpg$/, '-then-and-now.jpg') : activeShot.filename;
-  const file = new File([blob], name, { type: 'image/jpeg' });
-  const data = { files: [file] };
-  if (navigator.share && navigator.canShare?.(data)) {
-    try { await navigator.share(data); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+  const shot=activeShot;
+  if (!shot) return;
+  const isCompare=activeExportView==='compare';
+  const blob=isCompare?shot.compareBlob:shot.cleanBlob;
+  if(!blob)return;
+  const name=isCompare?comparisonFilename(shot):shot.filename;
+  const includeClean=isCompare && $('include-clean').checked;
+  const files=[new File([blob],name,{type:isCompare?'image/png':'image/jpeg'})];
+  if(includeClean)files.push(new File([shot.cleanBlob],shot.filename,{type:'image/jpeg'}));
+  const data={files};
+  if(typeof navigator.share==='function' && navigator.canShare?.(data)){
+    try{await navigator.share(data);return;}
+    catch(e){if(e.name==='AbortError')return;}
   }
-  triggerDownload(blob, name);
-  toast('Saved to Downloads');
+  if(shot!==activeShot)return;
+  if(includeClean){
+    $('download-pair').hidden=false;
+    $('compare-status').textContent='Download both files using the buttons below.';
+    return;
+  }
+  triggerDownload(blob,name);
+  if(isCompare)$('compare-status').textContent='Comparison downloaded.';
 };
 
 $('delete-shot').onclick = async () => {
@@ -2212,7 +2476,7 @@ async function renderGallery(){
     card.className = 'shot-card';
     const d = new Date(item.createdAt);
     const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    card.innerHTML = `<img src="${url}" alt="Saved photo"><div class="shot-meta"><span>${timeStr}</span><span>${item.compareBlob ? 'Then & Now' : 'Clean'}</span></div>`;
+    card.innerHTML = `<img src="${url}" alt="Saved photo"><div class="shot-meta"><span>${timeStr}</span><span>${(item.referenceBlob || item.compareBlob) ? 'Then & Now' : 'Clean'}</span></div>`;
     card.onclick = () => openResultModal(item);
     grid.append(card);
   }
@@ -2257,3 +2521,4 @@ if (window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
 </script>
 </body>
 </html>
+
