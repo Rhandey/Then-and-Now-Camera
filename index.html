@@ -2532,9 +2532,9 @@ function showPhotoStep(flow,manual=false,retry=false){
   $('photo-save-title').textContent=flow.photos.length===2
     ? (flow.index+1)+' of 2: '+item.title : item.title;
   $('photo-save-instructions').textContent=manual
-    ? 'Press and hold the image, then choose Save Image or Add to Photos.'
+    ? 'Press and hold the image, then choose your phone’s save or download option.'
     : retry ? 'Tap below when you’re ready to finish saving this photo.'
-    : 'Choose Save Image in the iPhone share sheet.';
+    : 'Choose where to save or share this photo.';
   photoSavePic.hidden=!manual;
   if(manual)photoSavePic.src=item.url;
   else photoSavePic.removeAttribute('src');
