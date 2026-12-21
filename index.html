@@ -2684,7 +2684,19 @@ $('gallery-close').onclick = () => {
   clearGalleryURLs();
 };
 $('clear-gallery').onclick = async () => {
-  await dbClear();
+  const button = $('clear-gallery');
+  if (button.disabled || !window.confirm(
+    'Clear all photos from this Filmstrip? This cannot be undone. Photos already saved to your Camera Roll will stay there.'
+  )) return;
+  button.disabled = true;
+  try {
+    await dbClear();
+  } catch {
+    toast('Could not clear the Filmstrip. Please try again.');
+    return;
+  } finally {
+    button.disabled = false;
+  }
   refreshFilmstripBadge();
   renderGallery();
   toast('Filmstrip cleared');
