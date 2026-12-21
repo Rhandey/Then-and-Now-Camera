@@ -1086,7 +1086,7 @@ body{background:#11120f}
 #photo-save-dialog h2{margin:0;color:var(--gold);font:600 1.2rem Georgia,serif}
 #photo-save-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
 #photo-save-dialog img{display:block;width:auto;max-width:100%;max-height:42dvh;margin:10px auto;object-fit:contain;-webkit-touch-callout:default;touch-action:auto}
-#photo-save-dialog .modal-actions{margin-top:12px}
+#photo-save-dialog .modal-actions{margin-top:12px;flex-wrap:wrap}
 #photo-save-dialog #photo-save-progress{margin:0 0 5px;font-size:.76rem;color:var(--soft)}
 #photo-save-dialog #photo-save-help{font-size:.78rem}
 #photo-save-dialog #photo-save-close{flex:0 0 auto}
@@ -1149,6 +1149,16 @@ body{background:#11120f}
 #rotation-dialog p{font-size:.84rem;color:var(--soft)}
 #rotation-report{width:100%;font:inherit;font-family:monospace;font-size:.78rem;line-height:1.5;
   color:var(--cream);background:var(--bg);padding:8px;border:1px solid var(--line);border-radius:8px}
+#clear-gallery-dialog{width:min(440px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:16px;
+  background:var(--surface);color:var(--cream);border:1px solid var(--line);border-radius:14px}
+#clear-gallery-dialog::backdrop{background:#000f}
+#clear-gallery-dialog h2{margin:0;color:var(--gold);font:600 1.2rem Georgia,serif}
+#clear-gallery-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
+#clear-gallery-dialog .modal-actions{margin-top:12px}
+@media (max-width:390px){
+  #export-seg .seg button{font-size:.74rem;padding:4px 6px;line-height:1.2}
+  .shot-meta{font-size:.72rem;flex-wrap:wrap;row-gap:2px}
+}
 </style>
 </head>
 <body>
@@ -1399,8 +1409,18 @@ body{background:#11120f}
   <div class="modal-actions">
     <button id="photo-save-close" type="button">Back to editor</button>
     <button id="photo-save-next" class="primary" type="button"></button>
+    <button id="photo-save-manual-next" type="button" hidden></button>
   </div>
   <p id="photo-save-help"></p>
+</dialog>
+
+<dialog id="clear-gallery-dialog" aria-labelledby="clear-gallery-title" aria-describedby="clear-gallery-desc">
+  <h2 id="clear-gallery-title">Clear Filmstrip?</h2>
+  <p id="clear-gallery-desc">This removes all photos from this Filmstrip. This cannot be undone. Photos already saved to your Camera Roll will stay there.</p>
+  <div class="modal-actions">
+    <button id="clear-gallery-cancel" type="button">Cancel</button>
+    <button id="clear-gallery-confirm" type="button" style="color:var(--danger)">Clear All</button>
+  </div>
 </dialog>
 
 <!-- Filmstrip Gallery Modal -->
@@ -2547,36 +2567,13 @@ function syncExportActions(){
   if(!shot){save.disabled=true;feedback.textContent='';return;}
   const pair=hasComparison(shot), comparisonReady=!pair||!!shot.compareBlob;
   save.textContent=pair?'Save both photos':'Save photo';
-  if(comparisonReady&&!shot.cleanExportPending&&!shot.cleanExportURL&&!shot.cleanExportFailed){
-    shot.cleanExportPending=true;
-    void prepareCleanPhotoExport(shot);
-  }
-  save.disabled=!comparisonReady||shot.cleanExportPending;
-  feedback.textContent=!comparisonReady?'Preparing the comparison…':shot.cleanExportPending?'Preparing the new photo…':'';
+  shot.cleanExportPending=false;
+  save.disabled=!comparisonReady;
+  feedback.textContent=!comparisonReady?'Preparing the comparison…':'';
 }
-async function prepareCleanPhotoExport(shot){
-  let canvas;
-  try{
-    const image=shot.loadedPair?(await shot.loadedPair)[0]:await imgFromURL(shot.cleanURL);
-    if(activeShot!==shot)return;
-    canvas=document.createElement('canvas');
-    canvas.width=image.naturalWidth;
-    canvas.height=image.naturalHeight;
-    const ctx=canvas.getContext('2d');
-    if(!ctx)throw Error('Clean photo export unavailable');
-    ctx.drawImage(image,0,0);
-    const png=await new Promise((resolve,reject)=>canvas.toBlob(
-      blob=>blob&&blob.type==='image/png'?resolve(blob):reject(Error('Clean PNG unavailable')),'image/png'));
-    if(activeShot!==shot)return;
-    shot.cleanExportURL=URL.createObjectURL(png);
-    shot.cleanExportBlob=png;
-  }catch{
-    if(activeShot===shot)shot.cleanExportFailed=true;
-  }finally{
-    if(canvas){canvas.width=0;canvas.height=0;}
-    shot.cleanExportPending=false;
-    if(activeShot===shot)syncExportActions();
-  }
+function prepareCleanPhotoExport(shot){
+  shot.cleanExportPending=false;
+  if(activeShot===shot)syncExportActions();
 }
 let saveSequence=null, photoSharePending=false;
 const photoSaveDialog=$('photo-save-dialog'), photoSavePic=$('photo-save-image');
@@ -2588,9 +2585,10 @@ function closePhotoSave(){
 }
 $('photo-save-close').onclick=closePhotoSave;
 photoSaveDialog.addEventListener('close',()=>{if(!photoSaveDialog.open)closePhotoSave();});
-function showPhotoStep(flow,manual=false){
+function showPhotoStep(flow,manual=false,afterCancel=false){
   const item=flow.photos[flow.index], pair=flow.photos.length===2;
-  const more=flow.index+1<flow.photos.length, clean=item.title==='Clean Photo';
+  const more=flow.index+1<flow.photos.length, clean=item.kind==='clean';
+  const showManualNext=!manual&&afterCancel;
   const progress=$('photo-save-progress');
   progress.hidden=!pair;
   progress.textContent=pair?'Photo '+(flow.index+1)+' of 2':'';
@@ -2598,9 +2596,9 @@ function showPhotoStep(flow,manual=false){
   $('photo-save-instructions').textContent=manual
     ? 'Press and hold this photo, then choose Save Image or Add to Photos.'
     : 'Open the share sheet, then choose Save Image to put this photo in Photos.';
-  $('photo-save-help').textContent=manual?'':more
-    ? 'Next up: New Photo Only.'
-    : 'You can also text or share this photo from the same menu.';
+  $('photo-save-help').textContent=manual?'':showManualNext
+    ? (more?'Or long-press the photo above to save it, then tap Next photo without reopening the share sheet.':'Or long-press the photo above to save it, or tap Save manually instead without reopening the share sheet.')
+    : more?'Next up: New Photo Only.':'You can also text or share this photo from the same menu.';
   photoSavePic.alt=clean?'Untouched new photo only':'Then & Now comparison';
   photoSavePic.src=item.url;
   photoSavePic.hidden=false;
@@ -2610,6 +2608,17 @@ function showPhotoStep(flow,manual=false){
     if(!manual){void shareCurrentPhoto(flow);return;}
     if(more){flow.index++;showPhotoStep(flow);}else closePhotoSave();
   };
+  const manualNext=$('photo-save-manual-next');
+  if(showManualNext){
+    manualNext.hidden=false;
+    manualNext.textContent=more?'Next photo':'Save manually instead';
+    manualNext.onclick=()=>{
+      if(more){flow.index++;showPhotoStep(flow);}else showPhotoStep(flow,true);
+    };
+  }else{
+    manualNext.hidden=true;
+    manualNext.onclick=null;
+  }
   if(!photoSaveDialog.open)photoSaveDialog.showModal();
   next.focus({preventScroll:true});
 }
@@ -2618,6 +2627,7 @@ async function shareCurrentPhoto(flow){
   const item=flow.photos[flow.index];
   photoSharePending=true;
   $('photo-save-next').disabled=true;
+  $('photo-save-manual-next').disabled=true;
   let outcome='manual';
   try{
     const data={files:[new File([item.blob],item.name,{type:item.type})]};
@@ -2630,25 +2640,23 @@ async function shareCurrentPhoto(flow){
   }finally{
     photoSharePending=false;
     $('photo-save-next').disabled=false;
+    $('photo-save-manual-next').disabled=false;
   }
   if(flow!==saveSequence||activeShot!==flow.shot)return;
   if(outcome==='shared'){
     if(++flow.index>=flow.photos.length)closePhotoSave();
     else showPhotoStep(flow);
-  }else showPhotoStep(flow,outcome==='manual');
+  }else showPhotoStep(flow,outcome==='manual',outcome==='cancelled');
 }
 $('save-shot').onclick=()=>{
   if(!activeShot||photoSharePending)return;
   const shot=activeShot, photos=[];
   if(hasComparison(shot)){
     if(!shot.compareBlob)return;
-    photos.push({title:'Then & Now',blob:shot.compareBlob,url:shot.compareURL,
+    photos.push({kind:'comparison',blob:shot.compareBlob,url:shot.compareURL,
       name:comparisonFilename(shot),type:'image/png'});
   }
-  const cleanPNG=shot.cleanExportBlob;
-  photos.push(cleanPNG
-    ? {title:'Clean Photo',blob:cleanPNG,url:shot.cleanExportURL,name:shot.filename.replace(/\.[^.]+$/,'')+'-clean.png',type:'image/png'}
-    : {title:'Clean Photo',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:'image/jpeg'});
+  photos.push({kind:'clean',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:shot.cleanBlob.type||'image/jpeg'});
   const flow=saveSequence={shot,photos,index:0};
   showPhotoStep(flow);
 };
@@ -2703,20 +2711,31 @@ $('gallery-close').onclick = () => {
   $('gallery-modal').hidden = true;
   clearGalleryURLs();
 };
-$('clear-gallery').onclick = async () => {
-  const button = $('clear-gallery');
-  if (button.disabled || !window.confirm(
-    'Clear all photos from this Filmstrip? This cannot be undone. Photos already saved to your Camera Roll will stay there.'
-  )) return;
-  button.disabled = true;
+const clearGalleryDialog=$('clear-gallery-dialog'), clearGalleryCancel=$('clear-gallery-cancel'), clearGalleryConfirm=$('clear-gallery-confirm');
+$('clear-gallery').onclick = () => {
+  if ($('clear-gallery').disabled) return;
+  if (!clearGalleryDialog.open) clearGalleryDialog.showModal();
+  clearGalleryCancel.focus({preventScroll:true});
+};
+clearGalleryCancel.onclick = () => {
+  if (clearGalleryDialog.open) clearGalleryDialog.close();
+};
+clearGalleryConfirm.onclick = async () => {
+  if (clearGalleryConfirm.disabled) return;
+  clearGalleryCancel.disabled = true;
+  clearGalleryConfirm.disabled = true;
+  let cleared = false;
   try {
     await dbClear();
+    cleared = true;
   } catch {
     toast('Could not clear the Filmstrip. Please try again.');
-    return;
   } finally {
-    button.disabled = false;
+    clearGalleryCancel.disabled = false;
+    clearGalleryConfirm.disabled = false;
   }
+  if (!cleared) return;
+  if (clearGalleryDialog.open) clearGalleryDialog.close();
   refreshFilmstripBadge();
   renderGallery();
   toast('Filmstrip cleared');
