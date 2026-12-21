@@ -999,12 +999,14 @@ body{background:#11120f}
 
 /* Matching metal hardware for the shutter and overlay slider. */
 :root{
+  --control-ring:#c66730;
   --knurl-metal:repeating-conic-gradient(from 3deg,#403c34 0deg 3deg,#bcb5a5 3deg 7deg,#ebe2cd 7deg 9deg,#726b5c 9deg 12deg);
   --brushed-metal:repeating-linear-gradient(105deg,#ffffff23 0 1px,#0000000c 1px 3px),
     radial-gradient(ellipse at 32% 26%,#fff7e1,#b3ada0 46%,#8a8376 79%,#d2c3aa);
 }
 #capture,.gs-thumb{background:var(--knurl-metal)}
 #capture::before,.gs-thumb::before{background:var(--brushed-metal)}
+#capture::before{box-shadow:inset 0 0 0 2px var(--control-ring),inset 0 0 0 4px #514d43,0 1px 3px #000b}
 .gs-track{
   background:linear-gradient(#0e100d,#262621);
   box-shadow:inset 0 2px 3px #000c,0 0 0 1px #706b5b,0 1px 0 1px #c7b89755;
@@ -1014,7 +1016,7 @@ body{background:#11120f}
 .gs-thumb::before,.gs-thumb::after{
   content:"";position:absolute;border-radius:50%;pointer-events:none;
 }
-.gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px #e6dbc5}
+.gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px var(--control-ring)}
 .gs-thumb::after{inset:43%;background:#35251b;box-shadow:0 0 0 1px #d7c8a9}
 .game-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #c6b797,0 2px 6px #000c,0 0 0 4px #b6a38133}
 /* Etched optical viewfinder. Preview only; never part of capture. */
