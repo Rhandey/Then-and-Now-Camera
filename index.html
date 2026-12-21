@@ -1326,7 +1326,7 @@ body{background:#11120f}
 <!-- Result Preview Modal -->
 <section id="result-modal" class="modal" role="dialog" aria-modal="true" hidden aria-label="Captured photo">
   <div class="modal-head">
-    <div><h2 id="result-title">Your New Photo</h2><small id="result-size" style="color:var(--soft)"></small></div>
+    <div><h2 id="result-title">New Photo Only</h2><small id="result-size" style="color:var(--soft)"></small></div>
     <button id="result-close">Back</button>
   </div>
   <div class="modal-body">
@@ -1357,8 +1357,8 @@ body{background:#11120f}
     <div id="export-seg" hidden>
       <p id="preview-label">Preview only</p>
       <div class="seg" role="group" aria-labelledby="preview-label" style="justify-content:center">
-      <button id="view-clean" aria-pressed="true" style="flex:1">Clean Photo</button>
-      <button id="view-compare" aria-pressed="false" style="flex:1">Then &amp; Now</button>
+      <button id="view-clean" aria-pressed="true" style="flex:1">New Photo Only</button>
+      <button id="view-compare" aria-pressed="false" style="flex:1">Then &amp; Now Comparison</button>
       </div>
     </div>
     <p id="export-feedback" role="status"></p>
@@ -2440,7 +2440,7 @@ function syncResultView(){
   const isCompare=activeExportView==='compare' && hasComparison(activeShot);
   $('view-clean').setAttribute('aria-pressed', String(!isCompare));
   $('view-compare').setAttribute('aria-pressed', String(isCompare));
-  $('result-title').textContent = isCompare ? 'Then & Now' : 'Your New Photo';
+  $('result-title').textContent = isCompare ? 'Then & Now Comparison' : 'New Photo Only';
   $('result-modal').classList.toggle('composing',isCompare);
   $('compare-editor').hidden=!isCompare;
   syncExportActions();
@@ -2532,7 +2532,7 @@ function syncExportActions(){
     void prepareCleanPhotoExport(shot);
   }
   save.disabled=!comparisonReady||shot.cleanExportPending;
-  feedback.textContent=!comparisonReady?'Preparing the comparison…':shot.cleanExportPending?'Preparing the clean photo…':'';
+  feedback.textContent=!comparisonReady?'Preparing the comparison…':shot.cleanExportPending?'Preparing the new photo…':'';
 }
 async function prepareCleanPhotoExport(shot){
   let canvas;
@@ -2574,18 +2574,18 @@ function showPhotoStep(flow,manual=false){
   const progress=$('photo-save-progress');
   progress.hidden=!pair;
   progress.textContent=pair?'Photo '+(flow.index+1)+' of 2':'';
-  $('photo-save-title').textContent=clean?'Clean new photo':'Then & Now comparison';
+  $('photo-save-title').textContent=clean?'New Photo Only':'Then & Now Comparison';
   $('photo-save-instructions').textContent=manual
     ? 'Press and hold this photo, then choose Save Image or Add to Photos.'
     : 'Open the share sheet, then choose Save Image to put this photo in Photos.';
   $('photo-save-help').textContent=manual?'':more
-    ? 'The clean new photo is next.'
+    ? 'Next up: New Photo Only.'
     : 'You can also text or share this photo from the same menu.';
   photoSavePic.alt=clean?'Untouched new photo only':'Then & Now comparison';
   photoSavePic.src=item.url;
   photoSavePic.hidden=false;
   const next=$('photo-save-next');
-  next.textContent=manual?(more?'Next: clean photo':'Done'):'Open share sheet';
+  next.textContent=manual?(more?'Next: New Photo Only':'Done'):'Open share sheet';
   next.onclick=()=>{
     if(!manual){void shareCurrentPhoto(flow);return;}
     if(more){flow.index++;showPhotoStep(flow);}else closePhotoSave();
@@ -2669,7 +2669,7 @@ async function renderGallery(){
     card.className = 'shot-card';
     const d = new Date(item.createdAt);
     const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    card.innerHTML = `<img src="${url}" alt="Saved photo"><div class="shot-meta"><span>${timeStr}</span><span>${(item.referenceBlob || item.compareBlob) ? 'Then & Now' : 'Clean'}</span></div>`;
+    card.innerHTML = `<img src="${url}" alt="Saved photo"><div class="shot-meta"><span>${timeStr}</span><span>${(item.referenceBlob || item.compareBlob) ? 'Then & Now' : 'New Photo Only'}</span></div>`;
     card.onclick = () => openResultModal(item,card);
     grid.append(card);
   }
