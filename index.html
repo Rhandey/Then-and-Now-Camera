@@ -999,44 +999,71 @@ body{background:#11120f}
   #deck .blend-row .game-slider{height:30px}
 }
 
-/* Matching metal hardware for the shutter and overlay slider. */
+/* Matching machined metal hardware for the shutter and overlay slider. */
 :root{
   --control-ring:#c66730;
+  --silver-rim:radial-gradient(circle at 50% 50%,#cbc5b9 0%,#ebe5d9 78%,#cfc9bd 96%,#b2aca0 100%);
+  --silver-face:radial-gradient(circle,#fdf4de66,transparent 66%),
+    conic-gradient(from -40deg,#eee6d5,#c4bfb3 16%,#929089 27%,#d4cfc2 43%,#fff6e2 50%,#bab5aa 64%,#8d8b85 76%,#c5c1b6 88%,#eee6d5);
+  --amber-collar:linear-gradient(140deg,#f8af49,#d97b28 39%,#a54b17 72%,#ed9840);
   --knurl-metal:repeating-conic-gradient(from 3deg,#403c34 0deg 3deg,#bcb5a5 3deg 7deg,#ebe2cd 7deg 9deg,#726b5c 9deg 12deg);
   --brushed-metal:repeating-linear-gradient(105deg,#ffffff23 0 1px,#0000000c 1px 3px),
     radial-gradient(ellipse at 32% 26%,#fff7e1,#b3ada0 46%,#8a8376 79%,#d2c3aa);
 }
-/* Smooth three-piece shutter: polished rim, amber collar, spun silver face. */
+/* Smooth three-piece shutter: uniform silver rim, amber collar, spun silver face. */
 #capture{
-  background:linear-gradient(145deg,#fffaec 0%,#bab0a0 32%,#716e66 55%,#f1e9d9 81%,#a9a396 100%);
-  box-shadow:0 0 0 1px #1a1813,0 3px 7px #000b;
+  border:0;
+  background:var(--silver-rim);
+  background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.55),0 0 0 1.5px #1a1813,0 3px 7px #000b;
 }
-#capture:active:not(:disabled){box-shadow:0 0 0 1px #1a1813,0 1px 3px #000c}
+#capture:active:not(:disabled){
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.45),0 0 0 1.5px #1a1813,0 1px 3px #000c;
+}
 #capture::before{
-  inset:4.5%;border:1px solid #663413;pointer-events:none;
-  background:linear-gradient(140deg,#f8af49,#d97b28 39%,#a54b17 72%,#ed9840);
-  box-shadow:inset 0 1px 1px #ffd999aa;
+  inset:4px;
+  border:0;
+  pointer-events:none;
+  background:var(--amber-collar);
+  box-shadow:inset 0 1px 1px #ffd999aa,0 0 0 1px #663413aa;
 }
 #capture > span{
-  inset:14.5%;border:1px solid #655547;pointer-events:none;
-  background:radial-gradient(circle,#fdf4de70,transparent 65%),
-    conic-gradient(from -40deg,#eee6d5,#bcb7aa 16%,#797771 26%,#cecabd 43%,#fff4dd 50%,#a6a297 64%,#74736d 76%,#b8b5a8 88%,#eee6d5);
-  box-shadow:inset 0 0 0 1px #fcf2dc50,0 0 1px #3a250a70;
+  inset:9px;
+  border:0;
+  pointer-events:none;
+  background:var(--silver-face);
+  box-shadow:inset 0 0 0 1px #fcf2dc66,0 0 0 1px #655547cc;
 }
-.gs-thumb{background:var(--knurl-metal)}
-.gs-thumb::before{background:var(--brushed-metal)}
+/* Matching machined silver slider thumb & recessed track. */
 .gs-track{
   background:linear-gradient(#0e100d,#262621);
-  box-shadow:inset 0 2px 3px #000c,0 0 0 1px #706b5b,0 1px 0 1px #c7b89755;
+  box-shadow:inset 0 2px 3px #000c,0 0 0 1px #9a9488aa,0 1px 0 1px #ffffff1f;
 }
 .gs-fill{background:linear-gradient(#b5a07d,#867351 45%,#ac9270);box-shadow:inset 0 1px 0 #ede0c233}
-.gs-thumb{border:1px solid #1a1915;box-shadow:0 0 0 1px #b1a48a,0 2px 5px #000c}
+.gs-thumb{
+  border:0;
+  background:var(--silver-rim);
+  background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.55),0 0 0 1.5px #1a1813,0 2px 5px #000c;
+}
 .gs-thumb::before,.gs-thumb::after{
   content:"";position:absolute;border-radius:50%;pointer-events:none;
 }
-.gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px var(--control-ring)}
-.gs-thumb::after{inset:43%;background:#35251b;box-shadow:0 0 0 1px #d7c8a9}
-.game-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #c6b797,0 2px 6px #000c,0 0 0 4px #b6a38133}
+.gs-thumb::before{
+  inset:3px;
+  border:0;
+  background:var(--amber-collar);
+  box-shadow:inset 0 1px 1px #ffd999aa,0 0 0 1px #663413aa;
+}
+.gs-thumb::after{
+  inset:5px;
+  border:0;
+  background:var(--silver-face);
+  box-shadow:inset 0 0 0 1px #fcf2dc66,0 0 0 1px #655547cc;
+}
+.game-slider.dragging .gs-thumb{
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.65),0 0 0 1.5px #1a1813,0 3px 8px #000d,0 0 0 5px rgba(232,163,76,.24);
+}
 /* Etched optical viewfinder. Preview only; never part of capture. */
 #finder-marks{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fff2d5;
   box-shadow:inset 0 0 28px 8px #16130f40;container-type:size}
