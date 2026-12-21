@@ -999,44 +999,71 @@ body{background:#11120f}
   #deck .blend-row .game-slider{height:30px}
 }
 
-/* Matching metal hardware for the shutter and overlay slider. */
+/* Matching machined metal hardware for the shutter and overlay slider. */
 :root{
   --control-ring:#c66730;
+  --silver-rim:radial-gradient(circle at 50% 50%,#cbc5b9 0%,#ebe5d9 78%,#cfc9bd 96%,#b2aca0 100%);
+  --silver-face:radial-gradient(circle,#fdf4de66,transparent 66%),
+    conic-gradient(from -40deg,#eee6d5,#c4bfb3 16%,#929089 27%,#d4cfc2 43%,#fff6e2 50%,#bab5aa 64%,#8d8b85 76%,#c5c1b6 88%,#eee6d5);
+  --amber-collar:linear-gradient(140deg,#f8af49,#d97b28 39%,#a54b17 72%,#ed9840);
   --knurl-metal:repeating-conic-gradient(from 3deg,#403c34 0deg 3deg,#bcb5a5 3deg 7deg,#ebe2cd 7deg 9deg,#726b5c 9deg 12deg);
   --brushed-metal:repeating-linear-gradient(105deg,#ffffff23 0 1px,#0000000c 1px 3px),
     radial-gradient(ellipse at 32% 26%,#fff7e1,#b3ada0 46%,#8a8376 79%,#d2c3aa);
 }
-/* Smooth three-piece shutter: polished rim, amber collar, spun silver face. */
+/* Smooth three-piece shutter: uniform silver rim, amber collar, spun silver face. */
 #capture{
-  background:linear-gradient(145deg,#fffaec 0%,#bab0a0 32%,#716e66 55%,#f1e9d9 81%,#a9a396 100%);
-  box-shadow:0 0 0 1px #1a1813,0 3px 7px #000b;
+  border:0;
+  background:var(--silver-rim);
+  background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.55),0 0 0 1.5px #1a1813,0 3px 7px #000b;
 }
-#capture:active:not(:disabled){box-shadow:0 0 0 1px #1a1813,0 1px 3px #000c}
+#capture:active:not(:disabled){
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.45),0 0 0 1.5px #1a1813,0 1px 3px #000c;
+}
 #capture::before{
-  inset:4.5%;border:1px solid #663413;pointer-events:none;
-  background:linear-gradient(140deg,#f8af49,#d97b28 39%,#a54b17 72%,#ed9840);
-  box-shadow:inset 0 1px 1px #ffd999aa;
+  inset:4px;
+  border:0;
+  pointer-events:none;
+  background:var(--amber-collar);
+  box-shadow:inset 0 1px 1px #ffd999aa,0 0 0 1px #663413aa;
 }
 #capture > span{
-  inset:14.5%;border:1px solid #655547;pointer-events:none;
-  background:radial-gradient(circle,#fdf4de70,transparent 65%),
-    conic-gradient(from -40deg,#eee6d5,#bcb7aa 16%,#797771 26%,#cecabd 43%,#fff4dd 50%,#a6a297 64%,#74736d 76%,#b8b5a8 88%,#eee6d5);
-  box-shadow:inset 0 0 0 1px #fcf2dc50,0 0 1px #3a250a70;
+  inset:9px;
+  border:0;
+  pointer-events:none;
+  background:var(--silver-face);
+  box-shadow:inset 0 0 0 1px #fcf2dc66,0 0 0 1px #655547cc;
 }
-.gs-thumb{background:var(--knurl-metal)}
-.gs-thumb::before{background:var(--brushed-metal)}
+/* Matching machined silver slider thumb & recessed track. */
 .gs-track{
   background:linear-gradient(#0e100d,#262621);
-  box-shadow:inset 0 2px 3px #000c,0 0 0 1px #706b5b,0 1px 0 1px #c7b89755;
+  box-shadow:inset 0 2px 3px #000c,0 0 0 1px #9a9488aa,0 1px 0 1px #ffffff1f;
 }
 .gs-fill{background:linear-gradient(#b5a07d,#867351 45%,#ac9270);box-shadow:inset 0 1px 0 #ede0c233}
-.gs-thumb{border:1px solid #1a1915;box-shadow:0 0 0 1px #b1a48a,0 2px 5px #000c}
+.gs-thumb{
+  border:0;
+  background:var(--silver-rim);
+  background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.55),0 0 0 1.5px #1a1813,0 2px 5px #000c;
+}
 .gs-thumb::before,.gs-thumb::after{
   content:"";position:absolute;border-radius:50%;pointer-events:none;
 }
-.gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px var(--control-ring)}
-.gs-thumb::after{inset:43%;background:#35251b;box-shadow:0 0 0 1px #d7c8a9}
-.game-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #c6b797,0 2px 6px #000c,0 0 0 4px #b6a38133}
+.gs-thumb::before{
+  inset:3px;
+  border:0;
+  background:var(--amber-collar);
+  box-shadow:inset 0 1px 1px #ffd999aa,0 0 0 1px #663413aa;
+}
+.gs-thumb::after{
+  inset:5px;
+  border:0;
+  background:var(--silver-face);
+  box-shadow:inset 0 0 0 1px #fcf2dc66,0 0 0 1px #655547cc;
+}
+.game-slider.dragging .gs-thumb{
+  box-shadow:inset 0 0 0 1px rgba(255,252,244,.65),0 0 0 1.5px #1a1813,0 3px 8px #000d,0 0 0 5px rgba(232,163,76,.24);
+}
 /* Etched optical viewfinder. Preview only; never part of capture. */
 #finder-marks{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fff2d5;
   box-shadow:inset 0 0 28px 8px #16130f40;container-type:size}
@@ -1086,7 +1113,7 @@ body{background:#11120f}
 #photo-save-dialog h2{margin:0;color:var(--gold);font:600 1.2rem Georgia,serif}
 #photo-save-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
 #photo-save-dialog img{display:block;width:auto;max-width:100%;max-height:42dvh;margin:10px auto;object-fit:contain;-webkit-touch-callout:default;touch-action:auto}
-#photo-save-dialog .modal-actions{margin-top:12px}
+#photo-save-dialog .modal-actions{margin-top:12px;flex-wrap:wrap}
 #photo-save-dialog #photo-save-progress{margin:0 0 5px;font-size:.76rem;color:var(--soft)}
 #photo-save-dialog #photo-save-help{font-size:.78rem}
 #photo-save-dialog #photo-save-close{flex:0 0 auto}
@@ -1149,6 +1176,16 @@ body{background:#11120f}
 #rotation-dialog p{font-size:.84rem;color:var(--soft)}
 #rotation-report{width:100%;font:inherit;font-family:monospace;font-size:.78rem;line-height:1.5;
   color:var(--cream);background:var(--bg);padding:8px;border:1px solid var(--line);border-radius:8px}
+#clear-gallery-dialog{width:min(440px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:16px;
+  background:var(--surface);color:var(--cream);border:1px solid var(--line);border-radius:14px}
+#clear-gallery-dialog::backdrop{background:#000f}
+#clear-gallery-dialog h2{margin:0;color:var(--gold);font:600 1.2rem Georgia,serif}
+#clear-gallery-dialog p{margin:8px 0;color:var(--soft);font-size:.88rem}
+#clear-gallery-dialog .modal-actions{margin-top:12px}
+@media (max-width:390px){
+  #export-seg .seg button{font-size:.74rem;padding:4px 6px;line-height:1.2}
+  .shot-meta{font-size:.72rem;flex-wrap:wrap;row-gap:2px}
+}
 </style>
 </head>
 <body>
@@ -1399,8 +1436,18 @@ body{background:#11120f}
   <div class="modal-actions">
     <button id="photo-save-close" type="button">Back to editor</button>
     <button id="photo-save-next" class="primary" type="button"></button>
+    <button id="photo-save-manual-next" type="button" hidden></button>
   </div>
   <p id="photo-save-help"></p>
+</dialog>
+
+<dialog id="clear-gallery-dialog" aria-labelledby="clear-gallery-title" aria-describedby="clear-gallery-desc">
+  <h2 id="clear-gallery-title">Clear Filmstrip?</h2>
+  <p id="clear-gallery-desc">This removes all photos from this Filmstrip. This cannot be undone. Photos already saved to your Camera Roll will stay there.</p>
+  <div class="modal-actions">
+    <button id="clear-gallery-cancel" type="button">Cancel</button>
+    <button id="clear-gallery-confirm" type="button" style="color:var(--danger)">Clear All</button>
+  </div>
 </dialog>
 
 <!-- Filmstrip Gallery Modal -->
@@ -2547,36 +2594,13 @@ function syncExportActions(){
   if(!shot){save.disabled=true;feedback.textContent='';return;}
   const pair=hasComparison(shot), comparisonReady=!pair||!!shot.compareBlob;
   save.textContent=pair?'Save both photos':'Save photo';
-  if(comparisonReady&&!shot.cleanExportPending&&!shot.cleanExportURL&&!shot.cleanExportFailed){
-    shot.cleanExportPending=true;
-    void prepareCleanPhotoExport(shot);
-  }
-  save.disabled=!comparisonReady||shot.cleanExportPending;
-  feedback.textContent=!comparisonReady?'Preparing the comparison…':shot.cleanExportPending?'Preparing the new photo…':'';
+  shot.cleanExportPending=false;
+  save.disabled=!comparisonReady;
+  feedback.textContent=!comparisonReady?'Preparing the comparison…':'';
 }
-async function prepareCleanPhotoExport(shot){
-  let canvas;
-  try{
-    const image=shot.loadedPair?(await shot.loadedPair)[0]:await imgFromURL(shot.cleanURL);
-    if(activeShot!==shot)return;
-    canvas=document.createElement('canvas');
-    canvas.width=image.naturalWidth;
-    canvas.height=image.naturalHeight;
-    const ctx=canvas.getContext('2d');
-    if(!ctx)throw Error('Clean photo export unavailable');
-    ctx.drawImage(image,0,0);
-    const png=await new Promise((resolve,reject)=>canvas.toBlob(
-      blob=>blob&&blob.type==='image/png'?resolve(blob):reject(Error('Clean PNG unavailable')),'image/png'));
-    if(activeShot!==shot)return;
-    shot.cleanExportURL=URL.createObjectURL(png);
-    shot.cleanExportBlob=png;
-  }catch{
-    if(activeShot===shot)shot.cleanExportFailed=true;
-  }finally{
-    if(canvas){canvas.width=0;canvas.height=0;}
-    shot.cleanExportPending=false;
-    if(activeShot===shot)syncExportActions();
-  }
+function prepareCleanPhotoExport(shot){
+  shot.cleanExportPending=false;
+  if(activeShot===shot)syncExportActions();
 }
 let saveSequence=null, photoSharePending=false;
 const photoSaveDialog=$('photo-save-dialog'), photoSavePic=$('photo-save-image');
@@ -2588,9 +2612,10 @@ function closePhotoSave(){
 }
 $('photo-save-close').onclick=closePhotoSave;
 photoSaveDialog.addEventListener('close',()=>{if(!photoSaveDialog.open)closePhotoSave();});
-function showPhotoStep(flow,manual=false){
+function showPhotoStep(flow,manual=false,afterCancel=false){
   const item=flow.photos[flow.index], pair=flow.photos.length===2;
-  const more=flow.index+1<flow.photos.length, clean=item.title==='Clean Photo';
+  const more=flow.index+1<flow.photos.length, clean=item.kind==='clean';
+  const showManualNext=!manual&&afterCancel;
   const progress=$('photo-save-progress');
   progress.hidden=!pair;
   progress.textContent=pair?'Photo '+(flow.index+1)+' of 2':'';
@@ -2598,9 +2623,9 @@ function showPhotoStep(flow,manual=false){
   $('photo-save-instructions').textContent=manual
     ? 'Press and hold this photo, then choose Save Image or Add to Photos.'
     : 'Open the share sheet, then choose Save Image to put this photo in Photos.';
-  $('photo-save-help').textContent=manual?'':more
-    ? 'Next up: New Photo Only.'
-    : 'You can also text or share this photo from the same menu.';
+  $('photo-save-help').textContent=manual?'':showManualNext
+    ? (more?'Or long-press the photo above to save it, then tap Next photo without reopening the share sheet.':'Or long-press the photo above to save it, or tap Save manually instead without reopening the share sheet.')
+    : more?'Next up: New Photo Only.':'You can also text or share this photo from the same menu.';
   photoSavePic.alt=clean?'Untouched new photo only':'Then & Now comparison';
   photoSavePic.src=item.url;
   photoSavePic.hidden=false;
@@ -2610,6 +2635,17 @@ function showPhotoStep(flow,manual=false){
     if(!manual){void shareCurrentPhoto(flow);return;}
     if(more){flow.index++;showPhotoStep(flow);}else closePhotoSave();
   };
+  const manualNext=$('photo-save-manual-next');
+  if(showManualNext){
+    manualNext.hidden=false;
+    manualNext.textContent=more?'Next photo':'Save manually instead';
+    manualNext.onclick=()=>{
+      if(more){flow.index++;showPhotoStep(flow);}else showPhotoStep(flow,true);
+    };
+  }else{
+    manualNext.hidden=true;
+    manualNext.onclick=null;
+  }
   if(!photoSaveDialog.open)photoSaveDialog.showModal();
   next.focus({preventScroll:true});
 }
@@ -2618,6 +2654,7 @@ async function shareCurrentPhoto(flow){
   const item=flow.photos[flow.index];
   photoSharePending=true;
   $('photo-save-next').disabled=true;
+  $('photo-save-manual-next').disabled=true;
   let outcome='manual';
   try{
     const data={files:[new File([item.blob],item.name,{type:item.type})]};
@@ -2630,25 +2667,23 @@ async function shareCurrentPhoto(flow){
   }finally{
     photoSharePending=false;
     $('photo-save-next').disabled=false;
+    $('photo-save-manual-next').disabled=false;
   }
   if(flow!==saveSequence||activeShot!==flow.shot)return;
   if(outcome==='shared'){
     if(++flow.index>=flow.photos.length)closePhotoSave();
     else showPhotoStep(flow);
-  }else showPhotoStep(flow,outcome==='manual');
+  }else showPhotoStep(flow,outcome==='manual',outcome==='cancelled');
 }
 $('save-shot').onclick=()=>{
   if(!activeShot||photoSharePending)return;
   const shot=activeShot, photos=[];
   if(hasComparison(shot)){
     if(!shot.compareBlob)return;
-    photos.push({title:'Then & Now',blob:shot.compareBlob,url:shot.compareURL,
+    photos.push({kind:'comparison',blob:shot.compareBlob,url:shot.compareURL,
       name:comparisonFilename(shot),type:'image/png'});
   }
-  const cleanPNG=shot.cleanExportBlob;
-  photos.push(cleanPNG
-    ? {title:'Clean Photo',blob:cleanPNG,url:shot.cleanExportURL,name:shot.filename.replace(/\.[^.]+$/,'')+'-clean.png',type:'image/png'}
-    : {title:'Clean Photo',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:'image/jpeg'});
+  photos.push({kind:'clean',blob:shot.cleanBlob,url:shot.cleanURL,name:shot.filename,type:shot.cleanBlob.type||'image/jpeg'});
   const flow=saveSequence={shot,photos,index:0};
   showPhotoStep(flow);
 };
@@ -2703,20 +2738,31 @@ $('gallery-close').onclick = () => {
   $('gallery-modal').hidden = true;
   clearGalleryURLs();
 };
-$('clear-gallery').onclick = async () => {
-  const button = $('clear-gallery');
-  if (button.disabled || !window.confirm(
-    'Clear all photos from this Filmstrip? This cannot be undone. Photos already saved to your Camera Roll will stay there.'
-  )) return;
-  button.disabled = true;
+const clearGalleryDialog=$('clear-gallery-dialog'), clearGalleryCancel=$('clear-gallery-cancel'), clearGalleryConfirm=$('clear-gallery-confirm');
+$('clear-gallery').onclick = () => {
+  if ($('clear-gallery').disabled) return;
+  if (!clearGalleryDialog.open) clearGalleryDialog.showModal();
+  clearGalleryCancel.focus({preventScroll:true});
+};
+clearGalleryCancel.onclick = () => {
+  if (clearGalleryDialog.open) clearGalleryDialog.close();
+};
+clearGalleryConfirm.onclick = async () => {
+  if (clearGalleryConfirm.disabled) return;
+  clearGalleryCancel.disabled = true;
+  clearGalleryConfirm.disabled = true;
+  let cleared = false;
   try {
     await dbClear();
+    cleared = true;
   } catch {
     toast('Could not clear the Filmstrip. Please try again.');
-    return;
   } finally {
-    button.disabled = false;
+    clearGalleryCancel.disabled = false;
+    clearGalleryConfirm.disabled = false;
   }
+  if (!cleared) return;
+  if (clearGalleryDialog.open) clearGalleryDialog.close();
   refreshFilmstripBadge();
   renderGallery();
   toast('Filmstrip cleared');
