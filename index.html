@@ -933,7 +933,7 @@ body{background:#11120f}
   box-shadow:inset 0 1px 1px #ffffff2a,0 3px 9px #0006;display:block
 }
 #camera-controls{width:100%;min-width:0;padding:8px;display:grid;gap:7px}
-.release-well{display:grid;justify-items:center;gap:4px;position:relative;min-width:0}
+.release-well{display:grid;justify-items:center;gap:8px;position:relative;min-width:0}
 .release-label{
   color:#e1d3b7;letter-spacing:.1em;text-transform:uppercase;font-size:.58rem;font-weight:700;line-height:1;
 }
@@ -1004,9 +1004,25 @@ body{background:#11120f}
   --brushed-metal:repeating-linear-gradient(105deg,#ffffff23 0 1px,#0000000c 1px 3px),
     radial-gradient(ellipse at 32% 26%,#fff7e1,#b3ada0 46%,#8a8376 79%,#d2c3aa);
 }
-#capture,.gs-thumb{background:var(--knurl-metal)}
-#capture::before,.gs-thumb::before{background:var(--brushed-metal)}
-#capture::before{box-shadow:inset 0 0 0 2px var(--control-ring),inset 0 0 0 4px #514d43,0 1px 3px #000b}
+/* Smooth three-piece shutter: polished rim, amber collar, spun silver face. */
+#capture{
+  background:linear-gradient(145deg,#fffaec 0%,#bab0a0 32%,#716e66 55%,#f1e9d9 81%,#a9a396 100%);
+  box-shadow:0 0 0 1px #1a1813,0 3px 7px #000b;
+}
+#capture:active:not(:disabled){box-shadow:0 0 0 1px #1a1813,0 1px 3px #000c}
+#capture::before{
+  inset:4.5%;border:1px solid #663413;pointer-events:none;
+  background:linear-gradient(140deg,#f8af49,#d97b28 39%,#a54b17 72%,#ed9840);
+  box-shadow:inset 0 1px 1px #ffd999aa;
+}
+#capture > span{
+  inset:14.5%;border:1px solid #655547;pointer-events:none;
+  background:radial-gradient(circle,#fdf4de70,transparent 65%),
+    conic-gradient(from -40deg,#eee6d5,#bcb7aa 16%,#797771 26%,#cecabd 43%,#fff4dd 50%,#a6a297 64%,#74736d 76%,#b8b5a8 88%,#eee6d5);
+  box-shadow:inset 0 0 0 1px #fcf2dc50,0 0 1px #3a250a70;
+}
+.gs-thumb{background:var(--knurl-metal)}
+.gs-thumb::before{background:var(--brushed-metal)}
 .gs-track{
   background:linear-gradient(#0e100d,#262621);
   box-shadow:inset 0 2px 3px #000c,0 0 0 1px #706b5b,0 1px 0 1px #c7b89755;
