@@ -1180,7 +1180,7 @@ body{background:#11120f}
           <button id="grid-btn" aria-pressed="false">Grid</button>
           <button id="finder-marks-btn" aria-pressed="true">Viewfinder Marks</button>
           <button id="rotation-details-btn">Rotation Details</button>
-          <button id="autosave-btn" aria-pressed="false">Auto-Save</button>
+          <button id="autosave-btn" aria-pressed="false">Auto-Save to Filmstrip</button>
         </div>
       </div>
     </div>
@@ -1870,7 +1870,7 @@ $('autosave-btn').onclick = () => {
   autoSave = !autoSave;
   localStorage.setItem('tn_autosave', autoSave ? '1' : '0');
   syncAutoSaveUI();
-  toast(autoSave ? 'Auto-Save on: shots save straight to Filmstrip & Downloads' : 'Auto-Save off: review each shot first');
+  toast(autoSave ? 'Auto-Save on: shots go to Filmstrip without opening a preview' : 'Auto-Save off: review each shot first');
 };
 
 // Camera lifecycle
@@ -2332,17 +2332,6 @@ async function dbSaveCompareSettings(id, settings){
   });
 }
 
-function triggerDownload(blob, filename){
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
 // Capture Shutter
 $('capture').onclick = async () => {
   const demo = isDemo;
@@ -2393,9 +2382,8 @@ $('capture').onclick = async () => {
     refreshFilmstripBadge();
   } catch (_) {}
 
-  if (autoSave) {
-    triggerDownload(cleanBlob, filename);
-    toast('Saved to Filmstrip & Downloads');
+  if (autoSave && savedId != null) {
+    toast('Saved to Filmstrip');
   } else {
     openResultModal({ ...shot, id: savedId });
   }
