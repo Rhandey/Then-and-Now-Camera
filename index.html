@@ -1180,7 +1180,6 @@ body{background:#11120f}
           <button id="grid-btn" aria-pressed="false">Grid</button>
           <button id="finder-marks-btn" aria-pressed="true">Viewfinder Marks</button>
           <button id="rotation-details-btn">Rotation Details</button>
-          <button id="autosave-btn" aria-pressed="false">Auto-Save to Filmstrip</button>
         </div>
       </div>
     </div>
@@ -1440,7 +1439,6 @@ let opacityVal = 45, splitVal = 50;
 let dx = 0, dy = 0, zoomVal = 1;
 let overlayHidden = false, peeking = false;
 let isDemo = false, loading = false;
-let autoSave = localStorage.getItem('tn_autosave') === '1';
 
 // Smooth Game-Slider Animation State
 const sliderEl = $('blend-slider'), trackEl = $('gs-track'), fillEl = $('gs-fill'), thumbEl = $('gs-thumb'), bubbleEl = $('gs-bubble');
@@ -1860,17 +1858,6 @@ finderMarksButton.onclick = () => {
   finderMarks.hidden = !finderMarks.hidden;
   finderMarksButton.setAttribute('aria-pressed', String(!finderMarks.hidden));
   try { localStorage.setItem('tn_finder_marks', finderMarks.hidden ? 'off' : 'on'); } catch {}
-};
-
-function syncAutoSaveUI(){
-  $('autosave-btn').setAttribute('aria-pressed', String(autoSave));
-}
-syncAutoSaveUI();
-$('autosave-btn').onclick = () => {
-  autoSave = !autoSave;
-  localStorage.setItem('tn_autosave', autoSave ? '1' : '0');
-  syncAutoSaveUI();
-  toast(autoSave ? 'Auto-Save on: shots go to Filmstrip without opening a preview' : 'Auto-Save off: review each shot first');
 };
 
 // Camera lifecycle
@@ -2382,11 +2369,7 @@ $('capture').onclick = async () => {
     refreshFilmstripBadge();
   } catch (_) {}
 
-  if (autoSave && savedId != null) {
-    toast('Saved to Filmstrip');
-  } else {
-    openResultModal({ ...shot, id: savedId });
-  }
+  openResultModal({ ...shot, id: savedId });
 };
 
 // Result Modal
