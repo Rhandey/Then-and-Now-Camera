@@ -1211,7 +1211,7 @@ body{background:#11120f}
       <div id="split-line" hidden aria-label="Split comparison divider">
         <div id="split-handle">↔</div>
       </div>
-      <span id="finder-badge" hidden></span>
+      <span id="finder-badge" hidden>Sample</span>
       <span id="lock-badge" hidden>Alignment locked</span>
       <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1894,8 +1894,7 @@ function setViewMode(mode){
   $('capture').disabled = mode === 'idle';
   $('zoom-pills').hidden = mode === 'idle';
   arrangeViewfinderControls(phoneSideways.matches,getAspect()<1);
-  $('finder-badge').hidden = mode === 'idle';
-  $('finder-badge').textContent = isDemo ? 'Sample' : 'Live camera';
+  $('finder-badge').hidden = !isDemo;
   $('cam-toggle').textContent = mode === 'idle' ? 'Start' : 'Stop';
 }
 
