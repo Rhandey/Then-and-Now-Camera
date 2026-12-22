@@ -1037,7 +1037,7 @@ body{background:#11120f}
 .gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px var(--control-ring)}
 .gs-thumb::after{inset:43%;background:#35251b;box-shadow:0 0 0 1px #d7c8a9}
 .game-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #c6b797,0 2px 6px #000c,0 0 0 4px #b6a38133}
-/* Faint etched glass guides. Preview only; never part of capture. */
+/* Faint etched glass guides with a fixed, level crosshair. Preview only; never part of capture. */
 #finder-marks{position:absolute;inset:0;z-index:4;pointer-events:none;color:#f2e9cd;container-type:size}
 #finder-marks svg{position:absolute;display:block;fill:none;stroke:currentColor;
   filter:drop-shadow(0 .5px .65px #28251e8c)}
@@ -1047,7 +1047,7 @@ body{background:#11120f}
   transform:translate(-50%,-50%);opacity:.56}
 .finder-focus .glass-ring{stroke-width:1}
 .finder-focus .glass-ring-inner{opacity:.47;stroke-width:.85}
-.finder-focus .prism-line{opacity:.75;stroke-width:1}
+.finder-focus .focus-crosshair{opacity:.92;stroke-width:1.15;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .finder-scale{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);white-space:nowrap;
   font:600 clamp(9px,1.9vw,12px)/1 ui-monospace,monospace;letter-spacing:.13em;
   opacity:.67;text-shadow:0 1px 2px #262219a0}
@@ -1205,7 +1205,7 @@ body{background:#11120f}
           <circle class="glass-ring" cx="50" cy="50" r="44"/>
           <circle class="glass-ring-inner" cx="50" cy="50" r="41" stroke-dasharray=".55 1.8"/>
           <circle class="glass-ring" cx="50" cy="50" r="21"/>
-          <path class="prism-line" d="M31.8 60.5L68.2 39.5"/>
+          <path class="focus-crosshair" d="M24 50H76 M50 32V68"/>
         </svg>
         <span class="finder-scale">−3·2·1·<b>0</b>·1·2·3+</span>
       </div>
