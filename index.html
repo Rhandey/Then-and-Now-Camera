@@ -293,23 +293,13 @@ button[aria-pressed="true"],.active-pill{
 #toast.show{opacity:1}
 
 #zoom-pills{
-  position:absolute;
-  bottom:10px;
-  left:50%;
-  transform:translateX(-50%);
-  display:flex;
-  gap:4px;
-  padding:3px;
-  background:rgba(16,23,19,.74);
-  border:1px solid rgba(255,255,255,.14);
-  border-radius:999px;
-  backdrop-filter:blur(8px);
-  z-index:10;
+  display:flex;justify-self:center;gap:2px;padding:2px;border:1px solid #585648;
+  background:linear-gradient(#2b2d25,#1b1e17);border-radius:999px;max-width:100%;
 }
 #zoom-pills button{
-  min-height:30px;
-  min-width:38px;
-  padding:2px 8px;
+  min-height:40px;
+  min-width:42px;
+  padding:2px 6px;
   border:0;
   border-radius:999px;
   background:transparent;
@@ -1052,9 +1042,18 @@ body{background:#11120f}
   font:600 clamp(9px,1.9vw,12px)/1 ui-monospace,monospace;letter-spacing:.13em;
   opacity:.67;text-shadow:0 1px 2px #262219a0}
 .finder-scale b{color:#ffdca4}
-#finder:has(#zoom-pills:not([hidden])) .finder-scale{bottom:54px}
-@container (max-height:220px){
-  #finder:has(#zoom-pills:not([hidden])) .finder-scale{display:none}
+@container (max-height:220px){.finder-scale{display:none}}
+/* Keep zoom off the glass. Use the spare space beside the release. */
+@media (min-width:601px){
+  #deck .shutter-row:has(> #zoom-pills:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+}
+@media (max-width:600px){
+  #deck .shutter-row:has(> #zoom-pills:not([hidden])){grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);gap:5px}
+  .shutter-row > #zoom-pills{display:grid;grid-template-columns:repeat(2,1fr);border-radius:12px}
+  .shutter-row > #zoom-pills button{min-width:38px;min-height:38px;padding:2px 4px;font-size:.74rem}
+  #deck .shutter-row:has(> #zoom-pills:not([hidden])) .deck-side.right{flex-wrap:wrap}
+  #deck .shutter-row:has(> #zoom-pills:not([hidden])) #import-btn{flex-direction:column;gap:3px;padding-inline:4px}
+  #deck .shutter-row:has(> #zoom-pills:not([hidden])) #import-btn .lbl{white-space:nowrap;font-size:.67rem}
 }
 .brand h1 span{white-space:nowrap}
 @media(max-width:480px){
@@ -1217,12 +1216,6 @@ body{background:#11120f}
       <div id="toast" role="status" aria-live="polite"></div>
 
       <span id="finder-view-control-origin" hidden></span>
-      <div id="zoom-pills" hidden role="group" aria-label="Camera zoom">
-        <button data-zoom="1" aria-pressed="true">1×</button>
-        <button data-zoom="1.5" aria-pressed="false">1.5×</button>
-        <button data-zoom="2" aria-pressed="false">2×</button>
-        <button data-zoom="3" aria-pressed="false">3×</button>
-      </div>
 
       <button id="peek-btn" hidden aria-pressed="false" aria-label="Hold to peek or tap to hide overlay" title="Hold to peek, tap to hide overlay">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1285,6 +1278,13 @@ body{background:#11120f}
         <input id="file" type="file" accept="image/*" hidden>
       </div>
 
+      <div id="zoom-pills" hidden role="group" aria-label="Camera zoom">
+        <button data-zoom="1" aria-pressed="true">1×</button>
+        <button data-zoom="1.5" aria-pressed="false">1.5×</button>
+        <button data-zoom="2" aria-pressed="false">2×</button>
+        <button data-zoom="3" aria-pressed="false">3×</button>
+      </div>
+      <span id="shutter-zoom-home" hidden></span>
       <div class="release-well">
         <button id="capture" aria-label="Take photo" title="Shutter release" disabled><span aria-hidden="true"></span></button>
         <span class="release-label" aria-hidden="true">Shutter</span>
@@ -1488,10 +1488,12 @@ const phoneSideways=window.matchMedia('(orientation: landscape) and (max-height:
 function arrangeViewfinderControls(sideways,tall){
   const move=sideways&&tall, rail=$('rail-view-controls'), origin=$('finder-view-control-origin');
   $('app').classList.toggle('tall-sideways',move);
-  rail.hidden=!move;
-  const zoom=$('zoom-pills'), peek=$('peek-btn');
-  if(move&&zoom.parentNode!==rail)rail.append(zoom,peek);
-  else if(!move&&zoom.parentNode===rail)origin.after(zoom,peek);
+  const zoom=$('zoom-pills'), peek=$('peek-btn'), zoomHome=$('shutter-zoom-home');
+  rail.hidden=!sideways||zoom.hidden;
+  if(sideways&&zoom.parentNode!==rail)rail.prepend(zoom);
+  else if(!sideways&&zoom.parentNode===rail)zoomHome.before(zoom);
+  if(move&&peek.parentNode!==rail)rail.append(peek);
+  else if(!move&&peek.parentNode===rail)origin.after(peek);
 }
 function sizeFinder(){
   const r=getAspect();
@@ -1891,6 +1893,7 @@ function setViewMode(mode){
   $('placeholder').hidden = mode !== 'idle';
   $('capture').disabled = mode === 'idle';
   $('zoom-pills').hidden = mode === 'idle';
+  arrangeViewfinderControls(phoneSideways.matches,getAspect()<1);
   $('finder-badge').hidden = mode === 'idle';
   $('finder-badge').textContent = isDemo ? 'Sample' : 'Live camera';
   $('cam-toggle').textContent = mode === 'idle' ? 'Start' : 'Stop';
