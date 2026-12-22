@@ -1037,22 +1037,21 @@ body{background:#11120f}
 .gs-thumb::before{inset:3px;border:1px solid #837765;box-shadow:inset 0 0 0 1px var(--control-ring)}
 .gs-thumb::after{inset:43%;background:#35251b;box-shadow:0 0 0 1px #d7c8a9}
 .game-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #c6b797,0 2px 6px #000c,0 0 0 4px #b6a38133}
-/* Etched optical viewfinder. Preview only; never part of capture. */
-#finder-marks{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fff2d5;
-  box-shadow:inset 0 0 28px 8px #16130f40;container-type:size}
+/* Faint etched glass guides. Preview only; never part of capture. */
+#finder-marks{position:absolute;inset:0;z-index:4;pointer-events:none;color:#f2e9cd;container-type:size}
 #finder-marks svg{position:absolute;display:block;fill:none;stroke:currentColor;
-  stroke-width:1px;filter:drop-shadow(0 0 1px #100e0b) drop-shadow(0 1px 1px #100e0b);
-  opacity:.72}
-#finder-marks .finder-brackets{inset:0;width:100%;height:100%}
-.finder-brackets path{vector-effect:non-scaling-stroke}
-.finder-brackets .outer{stroke-width:1.5px}
-.finder-brackets .inner{opacity:.6}
-#finder-marks .finder-focus{width:56%;height:60%;top:50%;left:50%;
-  transform:translate(-50%,-50%);opacity:.85}
+  filter:drop-shadow(0 .5px .65px #28251e8c)}
+#finder-marks .finder-brackets{inset:0;width:100%;height:100%;opacity:.45}
+.finder-brackets path{vector-effect:non-scaling-stroke;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+#finder-marks .finder-focus{width:clamp(52px,24cqmin,126px);height:auto;top:50%;left:50%;
+  transform:translate(-50%,-50%);opacity:.56}
+.finder-focus .glass-ring{stroke-width:1}
+.finder-focus .glass-ring-inner{opacity:.47;stroke-width:.85}
+.finder-focus .prism-line{opacity:.75;stroke-width:1}
 .finder-scale{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);white-space:nowrap;
   font:600 clamp(9px,1.9vw,12px)/1 ui-monospace,monospace;letter-spacing:.13em;
-  opacity:.8;text-shadow:0 1px 2px #000,0 0 3px #000}
-.finder-scale b{color:#ffd089}
+  opacity:.67;text-shadow:0 1px 2px #262219a0}
+.finder-scale b{color:#ffdca4}
 #finder:has(#zoom-pills:not([hidden])) .finder-scale{bottom:54px}
 @container (max-height:220px){
   #finder:has(#zoom-pills:not([hidden])) .finder-scale{display:none}
@@ -1200,13 +1199,13 @@ body{background:#11120f}
       <div id="grid" hidden></div>
       <div id="finder-marks" aria-hidden="true">
         <svg class="finder-brackets" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path class="outer" d="M5 23V6H18 M82 6H95V23 M5 77V94H18 M82 94H95V77"/>
-          <path class="inner" d="M7 19V9H15 M85 9H93V19 M7 81V91H15 M85 91H93V81"/>
+          <path d="M5 17V10Q5 7 8 7H16 M84 7H92Q95 7 95 10V17 M5 83V90Q5 93 8 93H16 M84 93H92Q95 93 95 90V83"/>
         </svg>
-        <svg class="finder-focus" viewBox="0 0 120 100" aria-hidden="true">
-          <path d="M4 24V6H22 M98 6H116V24 M4 76V94H22 M98 94H116V76"/>
-          <circle cx="60" cy="50" r="31"/>
-          <path d="M60 46v8m-4-4h8"/>
+        <svg class="finder-focus" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="glass-ring" cx="50" cy="50" r="44"/>
+          <circle class="glass-ring-inner" cx="50" cy="50" r="41" stroke-dasharray=".55 1.8"/>
+          <circle class="glass-ring" cx="50" cy="50" r="21"/>
+          <path class="prism-line" d="M31.8 60.5L68.2 39.5"/>
         </svg>
         <span class="finder-scale">−3·2·1·<b>0</b>·1·2·3+</span>
       </div>
