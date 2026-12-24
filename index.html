@@ -1150,7 +1150,11 @@ body{background:#11120f}
 #zoom-dial{--zoom-dial-metal:radial-gradient(circle,#a84e2e 0 10%,#e68956 12% 15%,#423329 17% 28%,transparent 30%),repeating-conic-gradient(from 0deg,#c0ae96 0deg 6deg,#857362 7deg 12deg);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:linear-gradient(#28261f,#191913);border:1px solid #635647;border-radius:10px;padding:0 8px;min-width:0}
 #zoom-dial[hidden]{display:none}
 #zoom-dial label{font-size:.76rem;font-weight:700;letter-spacing:.03em}
-#zoom-dial output{min-width:4em;text-align:center;font:600 .73rem ui-monospace,monospace;color:#ffd19e}
+#zoom-dial #photoZoomReset{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:50px;min-height:44px;padding:0 4px;border:0;border-radius:7px;background:transparent;font:600 .73rem ui-monospace,monospace;color:#ffd19e;touch-action:manipulation;cursor:pointer}
+#photoZoomReset svg{flex:none;opacity:.85}
+#photoZoomReset:focus-visible{outline:2px solid #ffc18e;outline-offset:-2px}
+#photoZoomReset:active{background:#a7774938}
+@media(orientation:landscape) and (max-height:600px){#rail-view-controls #photoZoomReset{min-width:46px;min-height:44px;padding-inline:1px;gap:1px;font-size:.69rem}}
 #photoZoom{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;border:0;padding:0;margin:0;background:transparent;touch-action:none;cursor:ew-resize}
 #photoZoom::-webkit-slider-runnable-track{height:10px;border-radius:99px;border:1px solid #796451;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab852e calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);box-shadow:inset 0 1px 3px #0009,0 1px 0 #e5b49022}
 #photoZoom::-moz-range-track{height:8px;border-radius:99px;border:1px solid #796451;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab852e calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);box-shadow:inset 0 1px 3px #0009,0 1px 0 #e5b49022}
@@ -1290,7 +1294,7 @@ body{background:#11120f}
 
     <div id="camera-controls">
       <div id="rail-view-controls" hidden></div>
-      <div id="zoom-dial" hidden role="group" aria-label="Camera zoom control"><label for="photoZoom">Zoom</label><span class="zoom-slot"><input id="photoZoom" type="range" min="1" max="3" step=".01" value="1" aria-label="Camera zoom" aria-valuetext="1 times"></span><output id="photoZoomValue" for="photoZoom" aria-hidden="true">1.00×</output></div>
+      <div id="zoom-dial" hidden role="group" aria-label="Camera zoom control"><label for="photoZoom">Zoom</label><span class="zoom-slot"><input id="photoZoom" type="range" min="1" max="3" step=".01" value="1" aria-label="Camera zoom" aria-valuetext="1 times"></span><button id="photoZoomReset" type="button" aria-label="Reset camera zoom to 1×" title="Reset zoom to 1×"><span id="photoZoomValue" aria-hidden="true">1.00×</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v4h4M3.5 7a5 5 0 1 1 .6 4.4"/></svg></button></div>
       <span id="shutter-zoom-home" hidden></span>
     <div class="shutter-row">
       <div class="deck-side">
@@ -2045,6 +2049,7 @@ $('close-align').onclick = () => {
 };
 
 $('photoZoom').oninput = e => applyZoom(Number(e.target.value));
+$('photoZoomReset').onclick = () => applyZoom(1);
 
 const nudge = (x, y) => {
   if (alignmentLocked || !frame.clientWidth || !frame.clientHeight) return;
