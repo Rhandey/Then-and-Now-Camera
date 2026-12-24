@@ -1156,15 +1156,16 @@ body{background:#11120f}
 #photoZoomReset:active{background:#a7774938}
 @media(orientation:landscape) and (max-height:600px){#rail-view-controls #photoZoomReset{min-width:46px;min-height:44px;padding-inline:1px;gap:1px;font-size:.69rem}}
 #photoZoom{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;border:0;padding:0;margin:0;background:transparent;touch-action:none;cursor:ew-resize}
-#photoZoom::-webkit-slider-runnable-track{height:10px;border-radius:99px;border:1px solid #796451;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab852e calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);box-shadow:inset 0 1px 3px #0009,0 1px 0 #e5b49022}
-#photoZoom::-moz-range-track{height:8px;border-radius:99px;border:1px solid #796451;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab852e calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);box-shadow:inset 0 1px 3px #0009,0 1px 0 #e5b49022}
-#photoZoom{
-  --zoom-grip:repeating-linear-gradient(90deg,#967c5c 0 2px,#e6d1ae 2px 3px,#514332 3px 5px) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
-    linear-gradient(#b9a68c,#725d46 55%,#b9a68c);
-  --zoom-grip-edge:0 0 0 1px #ad997a,0 2px 4px #000a,inset 0 1px 0 #fff6dc75,inset 0 -2px 0 #38291c77;
+/* Matching camera hardware: bright metal rim, orange collar and raised silver ribs. */
+:root{
+  --slider-grip-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2234%22%20height%3D%2225%22%20viewBox%3D%220%200%2034%2025%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x2%3D%22.1%22%20y2%3D%221%22%20gradientUnits%3D%22objectBoundingBox%22%3E%3Cstop%20stop-color%3D%22%23fff8eb%22%2F%3E%3Cstop%20offset%3D%22.49%22%20stop-color%3D%22%23a9a297%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d8cec0%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22o%22%20x2%3D%220%22%20y2%3D%221%22%20gradientUnits%3D%22objectBoundingBox%22%3E%3Cstop%20stop-color%3D%22%23ffbd67%22%2F%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23d9813e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b66430%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22f%22%20x2%3D%220%22%20y2%3D%221%22%20gradientUnits%3D%22objectBoundingBox%22%3E%3Cstop%20stop-color%3D%22%23f4ede2%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23aaa398%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22r%22%3E%3Cstop%20stop-color%3D%22%23fff9ec%22%2F%3E%3Cstop%20offset%3D%22.42%22%20stop-color%3D%22%23d5cec1%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23858075%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%22.55%22%20y%3D%22.55%22%20width%3D%2232.9%22%20height%3D%2223.9%22%20rx%3D%226%22%20fill%3D%22url(%23s)%22%20stroke%3D%22%23f7eddf%22%20stroke-width%3D%22.9%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2228%22%20height%3D%2219%22%20rx%3D%224%22%20fill%3D%22url(%23o)%22%20stroke%3D%22%238a512f%22%20stroke-width%3D%221%22%2F%3E%3Crect%20x%3D%226.1%22%20y%3D%225.7%22%20width%3D%2221.8%22%20height%3D%2213.6%22%20rx%3D%223%22%20fill%3D%22url(%23f)%22%20stroke%3D%22%23746858%22%20stroke-width%3D%22.85%22%2F%3E%3Crect%20x%3D%228.5%22%20y%3D%227.7%22%20width%3D%222.3%22%20height%3D%229.6%22%20rx%3D%221%22%20fill%3D%22url(%23r)%22%20stroke%3D%22%23696358%22%20stroke-width%3D%22.35%22%2F%3E%3Crect%20x%3D%2213.5%22%20y%3D%227.7%22%20width%3D%222.3%22%20height%3D%229.6%22%20rx%3D%221%22%20fill%3D%22url(%23r)%22%20stroke%3D%22%23696358%22%20stroke-width%3D%22.35%22%2F%3E%3Crect%20x%3D%2218.5%22%20y%3D%227.7%22%20width%3D%222.3%22%20height%3D%229.6%22%20rx%3D%221%22%20fill%3D%22url(%23r)%22%20stroke%3D%22%23696358%22%20stroke-width%3D%22.35%22%2F%3E%3Crect%20x%3D%2223.5%22%20y%3D%227.7%22%20width%3D%222.3%22%20height%3D%229.6%22%20rx%3D%221%22%20fill%3D%22url(%23r)%22%20stroke%3D%22%23696358%22%20stroke-width%3D%22.35%22%2F%3E%3C%2Fsvg%3E");
+  --slider-rail:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab8547 calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);
+  --slider-rail-edge:inset 0 0 0 1px #796451,inset 0 2px 3px #0008,0 1px 0 #e5b49022;
 }
-#photoZoom::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:34px;height:23px;margin-top:-8px;border-radius:6px;border:1px solid #24201b;background:var(--zoom-grip);box-shadow:var(--zoom-grip-edge)}
-#photoZoom::-moz-range-thumb{box-sizing:border-box;width:34px;height:23px;border-radius:6px;border:1px solid #24201b;background:var(--zoom-grip);box-shadow:var(--zoom-grip-edge)}
+#photoZoom::-webkit-slider-runnable-track{height:10px;border:0;border-radius:99px;background:var(--slider-rail);box-shadow:var(--slider-rail-edge)}
+#photoZoom::-moz-range-track{height:10px;border:0;border-radius:99px;background:var(--slider-rail);box-shadow:var(--slider-rail-edge)}
+#photoZoom::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:34px;height:25px;margin-top:-7.5px;border-radius:6px;border:0;background:var(--slider-grip-art) center/100% 100% no-repeat;box-shadow:0 2px 4px #000a}
+#photoZoom::-moz-range-thumb{box-sizing:border-box;width:34px;height:25px;border-radius:6px;border:0;background:var(--slider-grip-art) center/100% 100% no-repeat;box-shadow:0 2px 4px #000a}
 @media (forced-colors:active){#photoZoom[type=range]{appearance:auto;-webkit-appearance:auto}}
 
 #photoZoom:focus-visible{outline:2px solid #ffc18e;outline-offset:1px;border-radius:8px}
@@ -1184,20 +1185,17 @@ body{background:#11120f}
  #camera-controls.zoom-sideways .shutter-row{gap:3px}
 }
 
-/* Low-profile ridged lever for the smooth Fade/Split control. */
+/* Fade/Split uses the Zoom rail and grip without changing pointer travel. */
 #blend-slider{padding-inline:17px}
+#blend-slider .gs-track{background:var(--slider-rail);box-shadow:var(--slider-rail-edge)}
+#blend-slider .gs-fill{background:linear-gradient(#d7b383,#a7835e);opacity:.34;box-shadow:none}
+#blend-slider .gs-mid{background:#e3c39f70;width:1px}
 #blend-slider .gs-thumb,#blend-slider.dragging .gs-thumb{
-  width:32px;height:23px;margin:-11.5px 0 0 -16px;border-radius:6px;
-  border:1px solid #24201b;background:linear-gradient(#b9a68c,#725d46 55%,#b9a68c);
-  box-shadow:0 0 0 1px #ad997a,0 2px 4px #000a;
+  width:34px;height:25px;margin:-12.5px 0 0 -17px;border-radius:6px;border:0;
+  background:var(--slider-grip-art) center/100% 100% no-repeat;box-shadow:0 2px 4px #000a;
 }
-#blend-slider .gs-thumb::before{
-  inset:3px 4px;border-radius:3px;border:1px solid #4c3b2c;
-  background:repeating-linear-gradient(90deg,#967c5c 0 2px,#e6d1ae 2px 3px,#514332 3px 5px),linear-gradient(#c6b494,#7f6a53);
-  box-shadow:inset 0 1px 1px #fff6dc75,inset 0 -2px 0 #38291c77;
-}
-#blend-slider .gs-thumb::after{display:none}
-#blend-slider.dragging .gs-thumb{box-shadow:0 0 0 1px #f1bf8d,0 2px 5px #000c,0 0 0 3px #b6a38128}
+#blend-slider .gs-thumb::before,#blend-slider .gs-thumb::after{display:none}
+#blend-slider.dragging .gs-thumb{box-shadow:0 2px 5px #000c,0 0 0 2px #f1bf8d70}
 @media(orientation:landscape) and (max-height:600px){
   #camera-controls.zoom-sideways>#overlay-tools{
     grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;
