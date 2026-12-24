@@ -1147,6 +1147,28 @@ body{background:#11120f}
 #rotation-dialog p{font-size:.84rem;color:var(--soft)}
 #rotation-report{width:100%;font:inherit;font-family:monospace;font-size:.78rem;line-height:1.5;
   color:var(--cream);background:var(--bg);padding:8px;border:1px solid var(--line);border-radius:8px}
+#zoom-dial{--zoom-dial-metal:radial-gradient(circle,#a84e2e 0 10%,#e68956 12% 15%,#423329 17% 28%,transparent 30%),repeating-conic-gradient(from 0deg,#c0ae96 0deg 6deg,#857362 7deg 12deg);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:linear-gradient(#28261f,#191913);border:1px solid #635647;border-radius:10px;padding:0 8px;min-width:0}
+#zoom-dial[hidden]{display:none}
+#zoom-dial label{font-size:.76rem;font-weight:700;letter-spacing:.03em}
+#zoom-dial output{min-width:4em;text-align:center;font:600 .73rem ui-monospace,monospace;color:#ffd19e}
+#photoZoom{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;border:0;padding:0;margin:0;background:transparent;touch-action:none;cursor:ew-resize}
+#photoZoom::-webkit-slider-runnable-track{height:10px;border-radius:99px;border:1px solid #796451;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab852e calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);box-shadow:inset 0 1px 3px #0009,0 1px 0 #e5b49022}
+#photoZoom::-moz-range-track{height:8px;border-radius:99px;border:1px solid #796451;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#cfab852e calc(10% - 1px) 10%),linear-gradient(#0e0c0b,#49372b);box-shadow:inset 0 1px 3px #0009,0 1px 0 #e5b49022}
+#photoZoom::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;border:1px solid #ecd8b8;background:radial-gradient(circle,#a84e2e 0 10%,#e68956 12% 15%,#423329 17% 28%,transparent 30%),repeating-conic-gradient(from 0deg,#c0ae96 0deg 6deg,#857362 7deg 12deg);box-shadow:inset 0 0 0 3px #332c27,inset 0 0 0 5px #b59f86,0 2px 5px #000b}
+#photoZoom::-moz-range-thumb{width:32px;height:32px;border-radius:50%;border:1px solid #ecd8b8;background:radial-gradient(circle,#a84e2e 0 10%,#e68956 12% 15%,#423329 17% 28%,transparent 30%),repeating-conic-gradient(from 0deg,#c0ae96 0deg 6deg,#857362 7deg 12deg);box-shadow:inset 0 0 0 3px #332c27,inset 0 0 0 5px #b59f86,0 2px 5px #000b}
+@media (forced-colors:active){#photoZoom[type=range]{appearance:auto;-webkit-appearance:auto}}
+
+#photoZoom:focus-visible{outline:2px solid #ffc18e;outline-offset:1px;border-radius:8px}
+@media(forced-colors:active){#photoZoom{appearance:auto;-webkit-appearance:auto}}
+@media(orientation:landscape) and (max-height:600px){
+ #camera-controls.zoom-sideways{grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:row dense}
+ #camera-controls.zoom-sideways>:not(#rail-view-controls){grid-column:1}
+ #camera-controls.zoom-sideways #rail-view-controls{grid-column:2;grid-row:1 / span 3;align-self:center;display:flex;flex-direction:column;gap:3px}
+ #rail-view-controls #zoom-dial{width:44px;display:flex;flex-direction:column;gap:3px;padding:4px 0}
+ #rail-view-controls .zoom-slot{width:44px;height:clamp(105px,33svh,188px);position:relative}
+ #rail-view-controls #photoZoom{position:absolute;left:50%;top:50%;width:clamp(105px,33svh,188px);transform:translate(-50%,-50%) rotate(-90deg)}
+ #camera-controls.zoom-sideways .shutter-row{gap:3px}
+}
 </style>
 </head>
 <body>
@@ -1241,11 +1263,6 @@ body{background:#11120f}
         <button id="close-align" style="min-height:30px;padding:2px 9px;font-size:.8rem">Done</button>
       </div>
       <div class="sl-row">
-        <label for="zoom-range">Zoom</label>
-        <input id="zoom-range" class="smooth-range" type="range" min="1" max="4" step="0.02" value="1">
-        <span id="zoom-val" class="val">1.0×</span>
-      </div>
-      <div class="sl-row">
         <label for="scale">Scale</label>
         <input id="scale" class="smooth-range" type="range" min="25" max="350" step="0.5" value="100" disabled>
         <span id="sv" class="val">100%</span>
@@ -1268,6 +1285,8 @@ body{background:#11120f}
 
     <div id="camera-controls">
       <div id="rail-view-controls" hidden></div>
+      <div id="zoom-dial" hidden role="group" aria-label="Camera zoom control"><label for="photoZoom">Zoom</label><span class="zoom-slot"><input id="photoZoom" type="range" min="1" max="3" step=".01" value="1" aria-label="Camera zoom" aria-valuetext="1 times"></span><output id="photoZoomValue" for="photoZoom" aria-hidden="true">1.00×</output></div>
+      <span id="shutter-zoom-home" hidden></span>
     <div class="shutter-row">
       <div class="deck-side">
         <button id="import-btn" class="thumb-btn" title="Choose old photo">
@@ -1277,13 +1296,6 @@ body{background:#11120f}
         <input id="file" type="file" accept="image/*" hidden>
       </div>
 
-      <div id="zoom-pills" hidden role="group" aria-label="Camera zoom">
-        <button data-zoom="1" aria-pressed="true">1×</button>
-        <button data-zoom="1.5" aria-pressed="false">1.5×</button>
-        <button data-zoom="2" aria-pressed="false">2×</button>
-        <button data-zoom="3" aria-pressed="false">3×</button>
-      </div>
-      <span id="shutter-zoom-home" hidden></span>
       <div class="release-well">
         <button id="capture" aria-label="Take photo" title="Shutter release" disabled><span aria-hidden="true"></span></button>
         <span class="release-label" aria-hidden="true">Shutter</span>
@@ -1486,7 +1498,8 @@ const phoneSideways=window.matchMedia('(orientation: landscape) and (max-height:
 function arrangeViewfinderControls(sideways,tall){
   const move=sideways&&tall, rail=$('rail-view-controls'), origin=$('finder-view-control-origin');
   $('app').classList.toggle('tall-sideways',move);
-  const zoom=$('zoom-pills'), peek=$('peek-btn'), zoomHome=$('shutter-zoom-home');
+  const zoom=$('zoom-dial'), peek=$('peek-btn'), zoomHome=$('shutter-zoom-home');
+  $('camera-controls').classList.toggle('zoom-sideways',sideways&&!zoom.hidden);
   rail.hidden=!sideways||zoom.hidden;
   if(sideways&&zoom.parentNode!==rail)rail.prepend(zoom);
   else if(!sideways&&zoom.parentNode===rail)zoomHome.before(zoom);
@@ -1762,41 +1775,63 @@ function showRef(src, isUserPhoto = false){
   resetAlign();
 }
 
-// Zoom (Hardware if supported, else WYSIWYG digital zoom)
-async function applyZoom(z){
-  zoomVal = Math.max(1, Math.min(4, Math.round(z * 100) / 100));
-  $('zoom-range').value = zoomVal;
-  $('zoom-val').textContent = zoomVal.toFixed(1) + '×';
-  document.querySelectorAll('#zoom-pills button').forEach(b => {
-    const bz = Number(b.dataset.zoom);
-    b.setAttribute('aria-pressed', String(Math.abs(bz - zoomVal) < 0.08));
-  });
-
-  let usedHardware = false;
-  if (videoTrack && hwZoomCap) {
-    const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
-    try {
-      await videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
-      const rem = zoomVal / clamped;
-      v.style.transform = rem > 1.01 ? `scale(${rem})` : '';
-      usedHardware = true;
-    } catch (_) {}
-  }
-  if (!usedHardware) {
-    const target = isDemo ? sample : v;
-    target.style.transform = zoomVal > 1.01 ? `scale(${zoomVal})` : '';
-  }
+// Use real camera coverage below 1× where the active track reports it. Above 1×, glide on the same lens.
+let nativeZoom=1, zoomDigital=1, zoomWork=null, zoomRAF=0, zoomLast=0;
+function photoZoomMin(){
+ if(!videoTrack||!hwZoomCap||!Number.isFinite(hwZoomCap.min)||hwZoomCap.min>=1||hwZoomCap.max<1)return 1;
+ return Math.max(.5,Math.ceil(hwZoomCap.min*100)/100);
 }
-
-function getEffectiveDigitalZoom(){
-  if (isDemo) return zoomVal;
-  if (videoTrack && hwZoomCap) {
-    const clamped = Math.max(hwZoomCap.min, Math.min(hwZoomCap.max, zoomVal));
-    return Math.max(1, zoomVal / clamped);
-  }
-  return zoomVal;
+function actualNative(track){
+ const value=track?.getSettings?.().zoom;
+ return Number.isFinite(value)&&value>0?value:null;
 }
-
+function zoomReadout(){
+ const input=$('photoZoom'), min=photoZoomMin();
+ input.min=min;input.value=zoomVal;
+ input.setAttribute('aria-valuetext',zoomVal.toFixed(2)+' times');
+ $('photoZoomValue').textContent=zoomVal.toFixed(2)+'×';
+}
+function paintPhotoZoom(){
+ const target=isDemo?sample:v;
+ target.style.transform=zoomDigital>1.0001?'scale('+zoomDigital+')':'';
+}
+function animatePhotoZoom(ms){
+ const wanted=Math.max(1,zoomVal/(zoomWork&&zoomVal>=1?Math.max(1,nativeZoom):nativeZoom));
+ const dt=zoomLast?Math.min(70,ms-zoomLast):16;
+ zoomLast=ms;zoomDigital+=(wanted-zoomDigital)*(1-Math.exp(-dt/46));
+ if(Math.abs(wanted-zoomDigital)<.001||matchMedia('(prefers-reduced-motion: reduce)').matches){zoomDigital=wanted;zoomRAF=0;zoomLast=0}
+ else zoomRAF=requestAnimationFrame(animatePhotoZoom);
+ paintPhotoZoom();
+}
+function schedulePhotoZoom(){if(!zoomRAF)zoomRAF=requestAnimationFrame(animatePhotoZoom)}
+function updateNativeZoom(){
+ if(zoomWork||!videoTrack||!hwZoomCap)return;
+ const track=videoTrack,cap=hwZoomCap;
+ let wanted=Math.max(cap.min,Math.min(cap.max,zoomVal<1?zoomVal:1));
+ if(Math.abs(wanted-nativeZoom)<=.018)return;
+ const before=nativeZoom;
+ zoomWork=Promise.resolve().then(()=>track.applyConstraints({advanced:[{zoom:wanted}]})).then(()=>{
+   if(videoTrack!==track)return;
+   const actual=actualNative(track);if(actual===null)throw Error('No zoom feedback');
+   nativeZoom=actual;
+   if(zoomVal<1&&Math.abs(wanted-nativeZoom)>.02){zoomVal=Math.max(photoZoomMin(),Math.round(nativeZoom*100)/100);zoomReadout()}
+ }).catch(()=>{
+   if(videoTrack!==track)return;
+   hwZoomCap=null;nativeZoom=actualNative(track)??before;
+   if(zoomVal<1){zoomVal=1;toast('This camera does not offer a wider view here.')}
+   zoomReadout();
+ }).finally(()=>{
+   if(videoTrack!==track)return;
+   zoomWork=null;schedulePhotoZoom();
+   // If the user dragged farther while the browser adjusted the lens, apply the latest request only.
+   if(hwZoomCap&&Math.abs(nativeZoom-before)>.003)updateNativeZoom();
+ });
+}
+function applyZoom(z){
+ zoomVal=Math.max(photoZoomMin(),Math.min(3,Math.round(z*100)/100));
+ zoomReadout();updateNativeZoom();schedulePhotoZoom();
+}
+function getEffectiveDigitalZoom(){return zoomDigital}
 // Ratio Selector
 function setRatio(key){
   currentRatioKey = key;
@@ -1868,6 +1903,7 @@ function stopCamera(){
   }
   videoTrack = null;
   hwZoomCap = null;
+  zoomWork=null;nativeZoom=zoomDigital=zoomVal=1;cancelAnimationFrame(zoomRAF);zoomRAF=zoomLast=0;
   v.srcObject = null;
   v.style.transform = '';
   sample.style.transform = '';
@@ -1879,7 +1915,7 @@ function setViewMode(mode){
   sample.style.display = isDemo ? 'block' : 'none';
   $('placeholder').hidden = mode !== 'idle';
   $('capture').disabled = mode === 'idle';
-  $('zoom-pills').hidden = mode === 'idle';
+  $('zoom-dial').hidden = mode === 'idle';
   arrangeViewfinderControls(phoneSideways.matches,getAspect()<1);
   $('finder-badge').hidden = !isDemo;
   $('cam-toggle').textContent = mode === 'idle' ? 'Start' : 'Stop';
@@ -1910,7 +1946,9 @@ async function startCamera(silent = false){
     stream = await openBestCamera(navigator.mediaDevices);
     videoTrack = stream.getVideoTracks()[0] || null;
     const caps = videoTrack?.getCapabilities?.();
-    hwZoomCap = caps && typeof caps.zoom === 'object' ? caps.zoom : null;
+    nativeZoom=actualNative(videoTrack)??1;
+    hwZoomCap = caps?.zoom && Number.isFinite(caps.zoom.min) && Number.isFinite(caps.zoom.max)
+      && actualNative(videoTrack)!==null ? caps.zoom : null;
 
     if (isDemo && ref.src === sceneSVG(true)) {
       ref.hidden = true;
@@ -1922,7 +1960,7 @@ async function startCamera(silent = false){
     v.srcObject = stream;
     await v.play();
     setViewMode('live');
-    await applyZoom(1);
+    applyZoom(1);
     if (!silent) toast('Camera ready');
   } catch (e) {
     stopCamera();
@@ -2001,10 +2039,7 @@ $('close-align').onclick = () => {
   $('align-btn').setAttribute('aria-expanded', 'false');
 };
 
-document.querySelectorAll('#zoom-pills button').forEach(b => {
-  b.onclick = () => applyZoom(Number(b.dataset.zoom));
-});
-$('zoom-range').oninput = e => applyZoom(Number(e.target.value));
+$('photoZoom').oninput = e => applyZoom(Number(e.target.value));
 
 const nudge = (x, y) => {
   if (alignmentLocked || !frame.clientWidth || !frame.clientHeight) return;
@@ -2061,7 +2096,7 @@ $('split-line').onpointerup = $('split-line').onpointercancel = () => { dragging
 
 // 1-Finger Pan & 2-Finger Pinch + Twist Rotate on Viewfinder
 frame.onpointerdown = e => {
-  if (e.target.closest('#zoom-pills,#peek-btn,#split-line,#placeholder,#outline-style')) return;
+  if (e.target.closest('#zoom-dial,#peek-btn,#split-line,#placeholder,#outline-style')) return;
   if (alignmentLocked || ref.hidden || overlayHidden || pointers.size >= 2) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   frame.setPointerCapture(e.pointerId);
@@ -2321,6 +2356,7 @@ async function dbSaveCompareSettings(id, settings){
 
 // Capture Shutter
 $('capture').onclick = async () => {
+  if(zoomWork){toast('Hold a moment while the camera adjusts.');return}
   const demo = isDemo;
   const src = demo ? sample : v;
   const sw = demo ? src.naturalWidth : v.videoWidth;
@@ -2752,4 +2788,3 @@ if (window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
 </script>
 </body>
 </html>
-
