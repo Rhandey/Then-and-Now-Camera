@@ -1161,12 +1161,17 @@ body{background:#11120f}
 #photoZoom:focus-visible{outline:2px solid #ffc18e;outline-offset:1px;border-radius:8px}
 @media(forced-colors:active){#photoZoom{appearance:auto;-webkit-appearance:auto}}
 @media(orientation:landscape) and (max-height:600px){
- #camera-controls.zoom-sideways{grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:row dense}
- #camera-controls.zoom-sideways>:not(#rail-view-controls){grid-column:1}
- #camera-controls.zoom-sideways #rail-view-controls{grid-column:2;grid-row:1 / span 3;align-self:center;display:flex;flex-direction:column;gap:3px}
- #rail-view-controls #zoom-dial{width:44px;display:flex;flex-direction:column;gap:3px;padding:4px 0}
- #rail-view-controls .zoom-slot{width:44px;height:clamp(105px,33svh,188px);position:relative}
- #rail-view-controls #photoZoom{position:absolute;left:50%;top:50%;width:clamp(105px,33svh,188px);transform:translate(-50%,-50%) rotate(-90deg)}
+ /* Use the spare grip height for full thumb travel without covering the finder. */
+ #camera-controls.zoom-sideways{container-type:size;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr)}
+ #camera-controls.zoom-sideways>.shutter-row{grid-column:1;grid-row:2}
+ #camera-controls.zoom-sideways>#deck-hint{grid-column:1;grid-row:3}
+ #camera-controls.zoom-sideways>#overlay-tools{grid-column:1;grid-row:4}
+ #camera-controls.zoom-sideways #rail-view-controls{grid-column:2;grid-row:1 / 6;align-self:center;display:flex;flex-direction:column;gap:5px;height:calc(100cqh - 10px);min-height:0}
+ #rail-view-controls #zoom-dial{width:50px;display:flex;flex:1 1 0;min-height:0;flex-direction:column;gap:4px;padding:6px 0}
+ #rail-view-controls .zoom-slot{display:block;flex:1 1 0;min-height:0;width:48px;position:relative;container-type:size}
+ #rail-view-controls #photoZoom{position:absolute;left:50%;top:50%;width:100cqh;height:48px;transform:translate(-50%,-50%) rotate(-90deg);cursor:ns-resize}
+ #rail-view-controls #photoZoom::-webkit-slider-thumb{width:36px;height:36px;margin-top:-14px}
+ #rail-view-controls #photoZoom::-moz-range-thumb{width:36px;height:36px}
  #camera-controls.zoom-sideways .shutter-row{gap:3px}
 }
 </style>
