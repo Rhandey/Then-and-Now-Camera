@@ -719,6 +719,13 @@ input[type="range"].smooth-range::-moz-range-thumb{
 .modal-actions button{flex:1;min-height:46px}
 
 /* Filmstrip Grid */
+.film-backup-wrap{width:100%;max-width:860px;align-self:stretch}
+.film-backup-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
+.film-backup-tools button,.film-backup-tools a{min-height:44px;font-size:.85rem}
+.film-backup-tools a:not([hidden]){display:inline-flex;align-items:center;padding:0 8px;color:var(--cream)}
+#film-backup-status{flex:0 0 100%;margin:0;color:var(--soft);font-size:.82rem}
+#film-backup-status:empty{display:none}
+
 #gallery-grid{
   width:100%;
   max-width:860px;
@@ -1465,7 +1472,17 @@ body{background:#11120f}
     </div>
   </div>
   <div class="modal-body" style="align-items:flex-start">
-    <div id="gallery-grid"></div>
+    <div class="film-backup-wrap">
+      <div class="film-backup-tools" role="group" aria-label="Filmstrip backup">
+        <button id="film-backup" type="button">Back up Filmstrip</button>
+        <button id="film-restore" type="button">Restore backup</button>
+        <input id="film-restore-file" type="file" hidden>
+        <button id="film-backup-share" type="button" hidden>Share backup</button>
+        <a id="film-backup-download" hidden>Download backup</a>
+        <p id="film-backup-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="gallery-grid"></div>
+    </div>
   </div>
   <div class="modal-foot">
     <p style="margin:0;text-align:center;font-size:.8rem;color:var(--soft)">Stored privately on this device. Tap any photo to compare or save to Photos.</p>
@@ -2715,6 +2732,191 @@ $('delete-shot').onclick = async () => {
   toast('Photo removed');
 };
 
+
+// Portable Filmstrip backups: length-checked JSON index followed by original image bytes.
+const filmBackupMagic='TNCB', filmBackupFormat='then-and-now-camera/filmstrip', filmBackupLimit=4*1024*1024;
+const filmPhotos=['cleanBlob','referenceBlob','compareBlob'];
+const filmBackupStatus=$('film-backup-status'), filmBackupLink=$('film-backup-download');
+let filmBackupFile=null, filmBackupURL=null, filmBackupJob=false;
+function filmBackupMsg(s){filmBackupStatus.textContent=s;}
+function filmBackupState(busy){
+  filmBackupJob=busy;
+  $('film-backup').disabled=$('film-restore').disabled=busy;
+}
+function clearFilmBackup(){
+  if(filmBackupURL)URL.revokeObjectURL(filmBackupURL);
+  filmBackupURL=filmBackupFile=null;
+  filmBackupLink.hidden=true;
+  filmBackupLink.removeAttribute('href');
+  $('film-backup-share').hidden=true;
+}
+function filmObject(x){return x&&typeof x==='object'&&!Array.isArray(x);}
+function filmPhotoType(x){return x==='image/jpeg'||x==='image/png';}
+function filmRecordInfo(x){
+  return filmObject(x)&&Number.isSafeInteger(x.createdAt)&&x.createdAt>=0&&x.createdAt<=8640000000000000&&
+  typeof x.filename==='string'&&x.filename.length>0&&x.filename.length<=255&&!/[\/\\\x00-\x1f]/.test(x.filename);
+}
+function filmCompareInfo(s){
+  if(s==null)return;
+  const fail=()=>{throw Error('invalid comparison settings');};
+  if(!filmObject(s)||(s.layout!=null&&!['stack','side'].includes(s.layout))||
+    (s.noteOn!=null&&typeof s.noteOn!=='boolean')||
+    (s.note!=null&&(typeof s.note!=='string'||s.note.length>360)))fail();
+  for(const name of ['then','now']){
+    const p=s[name];
+    if(p==null)continue;
+    if(!filmObject(p))fail();
+    for(const k of ['kind','year','date','colour','align']){
+      if(p[k]!=null&&(typeof p[k]!=='string'||p[k].length>30))fail();
+    }
+  }
+  const copy={};
+  for(const k of ['layout','note','noteOn'])if(s[k]!=null)copy[k]=s[k];
+  for(const name of ['then','now'])if(s[name]!=null){
+    copy[name]={};
+    for(const k of ['kind','year','date','colour','align'])if(s[name][k]!=null)copy[name][k]=s[name][k];
+  }
+  return copy;
+}
+async function filmBackupDigest(photo){
+  if(!globalThis.crypto?.subtle)throw Error('secure connection required');
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await photo.arrayBuffer()));
+  return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function makeFilmBackup(rows){
+  const blobs=[], entries=[];
+  for(const row of rows){
+    if(!filmRecordInfo(row))throw Error('invalid shot');
+    const saved={createdAt:row.createdAt,filename:row.filename,photos:{}};
+    if(row.compareSettings!=null)saved.compareSettings=filmCompareInfo(row.compareSettings);
+    for(const key of filmPhotos){
+      const photo=row[key];
+      if(photo==null&&key!=='cleanBlob')continue;
+      if(!(photo instanceof Blob)||!photo.size||!filmPhotoType(photo.type))throw Error('invalid photo');
+      saved.photos[key]={type:photo.type,bytes:photo.size,checksum:await filmBackupDigest(photo)};
+      blobs.push(photo);
+    }
+    entries.push(saved);
+  }
+  const index=new TextEncoder().encode(JSON.stringify({format:filmBackupFormat,version:1,entries}));
+  if(index.length>filmBackupLimit)throw Error('Filmstrip index too large');
+  const header=new Uint8Array(8);
+  header.set(new TextEncoder().encode(filmBackupMagic));
+  new DataView(header.buffer).setUint32(4,index.length);
+  const stamp=new Date().toISOString().slice(0,19).replace('T','-').replaceAll(':','');
+  return new File([header,index,...blobs],'Then-and-Now-Camera-'+stamp+'.tnbackup',{type:'application/octet-stream'});
+}
+async function filmPhotoSignature(photo){
+  const h=new Uint8Array(await photo.slice(0,8).arrayBuffer());
+  return photo.type==='image/jpeg' ? h[0]===255&&h[1]===216&&h[2]===255 :
+    [137,80,78,71,13,10,26,10].every((b,i)=>h[i]===b);
+}
+async function parseFilmBackup(file){
+  const bad=()=>{throw Error('invalid backup');};
+  if(file.size<9)bad();
+  const header=await file.slice(0,8).arrayBuffer();
+  if(new TextDecoder().decode(header.slice(0,4))!==filmBackupMagic)bad();
+  const len=new DataView(header).getUint32(4);
+  if(!len||len>filmBackupLimit||8+len>file.size)bad();
+  const index=JSON.parse(await file.slice(8,8+len).text());
+  if(!filmObject(index)||index.format!==filmBackupFormat||index.version!==1||!Array.isArray(index.entries)||!index.entries.length)bad();
+  let pos=8+len;
+  const rows=[];
+  for(const saved of index.entries){
+    if(!filmRecordInfo(saved)||!filmObject(saved.photos))bad();
+    const row={filename:saved.filename,createdAt:saved.createdAt};
+    if(saved.compareSettings!=null)row.compareSettings=filmCompareInfo(saved.compareSettings);
+    for(const key of filmPhotos){
+      const meta=saved.photos[key];
+      if(meta==null&&key!=='cleanBlob')continue;
+      if(!filmObject(meta)||!filmPhotoType(meta.type)||!Number.isSafeInteger(meta.bytes)||meta.bytes<8||meta.bytes>file.size-pos)bad();
+      const photo=file.slice(pos,pos+meta.bytes,meta.type);
+      if(!await filmPhotoSignature(photo)||meta.checksum!==await filmBackupDigest(photo))bad();
+      row[key]=photo;
+      pos+=meta.bytes;
+    }
+    rows.push(row);
+  }
+  if(pos!==file.size)bad();
+  return rows;
+}
+function filmBackupIdentity(record){
+  return JSON.stringify([record.createdAt,record.filename,...filmPhotos.map(k=>record[k]?.size||0)]);
+}
+async function restoreFilmRows(rows){
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readwrite'), os=tx.objectStore(STORE), req=os.getAll();
+    let added=0, failure;
+    tx.oncomplete=()=>{db.close();resolve(added);};
+    tx.onabort=()=>{db.close();reject(failure||tx.error||Error('restore aborted'));};
+    req.onsuccess=()=>{
+      try{
+        const known=new Set(req.result.map(filmBackupIdentity));
+        for(const row of rows){
+          const key=filmBackupIdentity(row);
+          if(known.has(key))continue;
+          os.add(row);  // Allocate a fresh ID; never overwrite a shot on this device.
+          known.add(key);
+          added++;
+        }
+      }catch(error){failure=error;tx.abort();}
+    };
+  });
+}
+$('film-backup').onclick=async()=>{
+  if(filmBackupJob)return;
+  clearFilmBackup(); filmBackupState(true); filmBackupMsg('Preparing your backup…');
+  try{
+    const rows=await dbAll();
+    if(!rows.length){filmBackupMsg('No Filmstrip photos to back up yet.');return;}
+    const file=await makeFilmBackup(rows.reverse());
+    if($('gallery-modal').hidden){filmBackupMsg('');return;}
+    filmBackupFile=file; filmBackupURL=URL.createObjectURL(file);
+    filmBackupLink.href=filmBackupURL; filmBackupLink.download=file.name; filmBackupLink.hidden=false;
+    try{
+      $('film-backup-share').hidden=!(typeof navigator.share==='function'&&navigator.canShare?.({files:[file]}));
+    }catch{}
+    filmBackupMsg('Backup ready. Save the file in Files or iCloud Drive before clearing website data.');
+  }catch{
+    filmBackupMsg('Could not prepare the backup. Your Filmstrip is unchanged.');
+  }finally{filmBackupState(false);}
+};
+$('film-backup-share').onclick=async()=>{
+  if(!filmBackupFile)return;
+  try{
+    await navigator.share({files:[filmBackupFile]});
+    filmBackupMsg('Keep the backup file somewhere you can find it again.');
+  }catch(error){
+    if(error?.name!=='AbortError')filmBackupMsg('Could not open Share. Use Download backup instead.');
+  }
+};
+$('film-restore').onclick=()=>{if(!filmBackupJob)$('film-restore-file').click();};
+$('film-restore-file').onchange=async event=>{
+  const file=event.target.files?.[0];
+  event.target.value='';
+  if(!file||filmBackupJob)return;
+  filmBackupState(true); filmBackupMsg('Checking the backup…');
+  try{
+    let rows;
+    try{
+      rows=await parseFilmBackup(file);
+    }catch{
+      filmBackupMsg('This is not a complete Camera backup. Choose a Filmstrip backup made in this app.');
+      return;
+    }
+    if(!window.confirm('Restore this Filmstrip backup? Existing photos and edits will be kept.')){filmBackupMsg('Restore cancelled.');return;}
+    const added=await restoreFilmRows(rows);
+    const skipped=rows.length-added;
+    filmBackupMsg('Restored '+added+' '+(added===1?'shot':'shots')+'.'+(skipped?' Already in Filmstrip: '+skipped+'.':''));
+    const message=filmBackupStatus.textContent;
+    if($('gallery-modal').hidden)toast(message,4000);else await renderGallery();
+    refreshFilmstripBadge();
+  }catch{
+    filmBackupMsg('Could not restore the backup. Check that there is room on this device, then try again.');
+  }finally{filmBackupState(false);}
+};
+
 // Filmstrip Gallery Modal
 let galleryURLs = [];
 function clearGalleryURLs(){
@@ -2752,6 +2954,8 @@ $('filmstrip-btn').onclick = async () => {
 };
 $('gallery-close').onclick = () => {
   $('gallery-modal').hidden = true;
+  clearFilmBackup();
+  filmBackupMsg('');
   clearGalleryURLs();
 };
 $('clear-gallery').onclick = async () => {
