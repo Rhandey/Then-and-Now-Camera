@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Then &amp; Now · Check a backup</title>
+<style>
+:root{color-scheme:dark; font:1.1rem/1.5 system-ui,sans-serif; color:#f7f1e5;background:#161715}
+main{max-width:36rem;margin:8vh auto;padding:0 1.2rem}h1{font:2rem Georgia,serif;margin:.3em 0}
+p{margin:0 0 1em}label{display:block;margin:1em 0 .4em;font-weight:650}
+input{display:block;width:100%;font:inherit}input::file-selector-button{background:#f1bf91;color:#1b1510;border:0;border-radius:.4em;padding:.6em 1em;font:inherit}
+small{color:#d8d2c7}#result{margin-top:1.2em;font-weight:600}#samples{display:flex;gap:.6rem;flex-wrap:wrap}
+#samples img{max-width:30%;height:auto;align-self:start;border-radius:.3rem}
+</style>
+<main><small>Then &amp; Now</small><h1>Check a backup</h1>
+<p>See whether your Camera or Darkroom backup contains photos this device can open. Nothing is uploaded, and this won’t change your saved projects.</p>
+<label for="file">Choose a backup from Files</label><input type="file" id="file" accept=".tnbackup,.darkroom,application/octet-stream">
+<p id="result" role="status">Choose the original backup you saved.</p>
+<div id="samples" aria-label="Sample photos from the backup"></div>
+</main>
+<script>
+const file=document.getElementById('file'),result=document.getElementById('result'),samples=document.getElementById('samples');
+const text=new TextDecoder();
+const jsonLimit=8*1024*1024;
+function preview(bytes,type){
+ return new Promise((ok,no)=>{
+  const r=new FileReader();
+  r.onerror=()=>no(Error('Could not read photo'));
+  r.onload=()=>{
+   const im=new Image();
+   im.onerror=()=>no(Error('Could not open photo'));
+   im.onload=()=>im.naturalWidth&&im.naturalHeight?ok(im):no(Error('Empty photo'));
+   im.src=r.result;
+  };
+  r.readAsDataURL(new Blob([bytes],{type}));
+ });
+}
+async function check(f){
+ const header=await f.slice(0,18).arrayBuffer();
+ const magic=text.decode(header.slice(0,4));
+ const camera=magic==='TNCB';
+ const darkroom=text.decode(header.slice(0,14))==='TN-DARKROOM-1\n';
+ if(!camera&&!darkroom)throw Error('This isn’t a Then & Now Camera or Darkroom backup.');
+ const start=camera?8:18;
+ if(f.size<=start||header.byteLength<start)throw Error('This backup is incomplete.');
+ const length=new DataView(header).getUint32(start-4);
+ if(length<1||length>jsonLimit||start+length>f.size)throw Error('This backup is incomplete.');
+ const data=JSON.parse(await f.slice(start,start+length).text());
+ const rows=camera?data.entries:data.records;
+ if(!Array.isArray(rows)||!rows.length||rows.length>20000||camera&&(data.version!==1||data.format!=='then-and-now-camera/filmstrip'))throw Error('No recognizable entries in this backup.');
+ const photos=[];
+ let offset=start+length;
+ for(const r of rows){
+  const items=camera?['cleanBlob','referenceBlob','compareBlob'].map(k=>r?.photos?.[k]).filter(Boolean):r?.photos;
+  if(!Array.isArray(items)||!items.length||(!camera&&items.length!==2)||camera&&!r?.photos?.cleanBlob)throw Error('Some photo details are missing from this backup.');
+  for(const item of items){
+   const count=camera?item?.bytes:item?.size;
+   if(!Number.isSafeInteger(count)||count<1||count>f.size-offset||typeof item.type!=='string')throw Error('Some photo data is missing from this backup.');
+   const check=camera?item.checksum:null;
+   if(camera&&(!/^[a-f0-9]{64}$/.test(check)))throw Error('The Camera backup is incomplete.');
+   photos.push({start:offset,end:offset+count,type:item.type,check});
+   offset+=count;
+  }
+ }
+ if(offset!==f.size)throw Error('This backup has an unexpected file size.');
+ let readable=0;
+ for(const [i,p] of photos.entries()){
+  result.textContent='Checking photo '+(i+1)+' of '+photos.length+'…';
+  try{
+   const bytes=await f.slice(p.start,p.end).arrayBuffer();
+   if(bytes.byteLength!==p.end-p.start)continue;
+   if(p.check){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==p.check)continue;
+   }
+   const type=p.type||'application/octet-stream';
+   const im=await preview(bytes,type);
+   readable++;
+   if(samples.children.length<3){
+    const canvas=document.createElement('canvas'), scale=Math.min(1,240/Math.max(im.naturalWidth,im.naturalHeight));
+    canvas.width=Math.max(1,Math.round(im.naturalWidth*scale));canvas.height=Math.max(1,Math.round(im.naturalHeight*scale));
+    canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
+    const thumb=new Image();thumb.alt='Backup photo '+(i+1);thumb.src=canvas.toDataURL('image/jpeg',.83);samples.append(thumb);
+   }
+   im.removeAttribute('src');
+  }catch{}
+ }
+ const kind=camera?'Camera':'Darkroom';
+ return kind+': '+readable+' of '+photos.length+' photos opened from this backup.';
+}
+file.addEventListener('change',async()=>{
+ const f=file.files[0];if(!f)return;
+ file.disabled=true;samples.replaceChildren();result.textContent='Reading the backup…';
+ try{result.textContent=await check(f);}
+ catch(e){result.textContent=e instanceof SyntaxError?'This backup could not be read. Try the original file.':e.message||'This backup could not be read.';}
+ finally{file.value='';file.disabled=false;}
+});
+</script>
+</html>
