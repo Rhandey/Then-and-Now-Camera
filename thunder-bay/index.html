@@ -2194,6 +2194,19 @@ frame.onpointerup = frame.onpointercancel = frame.onlostpointercapture = e => po
 
 // IndexedDB Offline Filmstrip
 const DB_NAME = 'then_and_now_db', STORE = 'shots';
+const filmPhotos=['cleanBlob','referenceBlob','compareBlob'];
+function filmBlob(p){
+  return p?.bytes instanceof ArrayBuffer ? new Blob([p.bytes],{type:p.type}) : p;
+}
+async function filmPacked(p){
+  const bytes=await p.arrayBuffer();
+  if(!bytes.byteLength||bytes.byteLength!==p.size)throw Error('Photo could not be read');
+  return {bytes,type:p.type};
+}
+function filmHydrate(record){
+  for(const k of filmPhotos)if(record[k])record[k]=filmBlob(record[k]);
+  return record;
+}
 function openDB(){
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
@@ -2207,12 +2220,14 @@ function openDB(){
   });
 }
 async function dbAdd(record){
+  record={...record};
+  for(const k of filmPhotos)if(record[k])record[k]=await filmPacked(record[k]);
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
     const req = tx.objectStore(STORE).add(record);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => { db.close();resolve(req.result); };
+    tx.onabort = () => { db.close();reject(tx.error); };
   });
 }
 async function dbAll(){
@@ -2220,8 +2235,8 @@ async function dbAll(){
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly');
     const req = tx.objectStore(STORE).getAll();
-    req.onsuccess = () => resolve(req.result.reverse());
-    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => { db.close();resolve(req.result.reverse().map(filmHydrate)); };
+    tx.onabort = () => { db.close();reject(tx.error); };
   });
 }
 async function dbDelete(id){
@@ -2735,7 +2750,6 @@ $('delete-shot').onclick = async () => {
 
 // Portable Filmstrip backups: length-checked JSON index followed by original image bytes.
 const filmBackupMagic='TNCB', filmBackupFormat='then-and-now-camera/filmstrip', filmBackupLimit=4*1024*1024;
-const filmPhotos=['cleanBlob','referenceBlob','compareBlob'];
 const filmBackupStatus=$('film-backup-status'), filmBackupLink=$('film-backup-download');
 let filmBackupFile=null, filmBackupURL=null, filmBackupJob=false;
 function filmBackupMsg(s){filmBackupStatus.textContent=s;}
@@ -2832,7 +2846,7 @@ async function parseFilmBackup(file){
       if(!filmObject(meta)||!filmPhotoType(meta.type)||!Number.isSafeInteger(meta.bytes)||meta.bytes<8||meta.bytes>file.size-pos)bad();
       const photo=file.slice(pos,pos+meta.bytes,meta.type);
       if(!await filmPhotoSignature(photo)||meta.checksum!==await filmBackupDigest(photo))bad();
-      row[key]=photo;
+      row[key]=await filmPacked(photo);
       pos+=meta.bytes;
     }
     rows.push(row);
@@ -2841,18 +2855,45 @@ async function parseFilmBackup(file){
   return rows;
 }
 function filmBackupIdentity(record){
-  return JSON.stringify([record.createdAt,record.filename,...filmPhotos.map(k=>record[k]?.size||0)]);
+  return JSON.stringify([record.createdAt,record.filename,...filmPhotos.map(k=>record[k]?.bytes?.byteLength||record[k]?.size||0)]);
 }
 async function restoreFilmRows(rows){
+  const incoming=new Map(rows.map(r=>[filmBackupIdentity(r),r]));
+  const repairs=new Map();
+  for(const old of await dbAll()){
+    const key=filmBackupIdentity(old), fresh=incoming.get(key);
+    if(!fresh)continue;
+    const fields=[];
+    for(const k of filmPhotos){
+      const p=old[k];
+      if(!(p instanceof Blob)||!fresh[k]||p.type!==fresh[k].type)continue;
+      try{
+        const a=new Uint8Array(await p.arrayBuffer()), b=new Uint8Array(fresh[k].bytes);
+        if(a.length!==p.size||a.every((byte,i)=>byte===b[i])||!await filmPhotoSignature(p))fields.push(k);
+      }
+      catch{fields.push(k);}
+    }
+    if(fields.length)repairs.set(old.id,{key,fields});
+  }
   const db=await openDB();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,'readwrite'), os=tx.objectStore(STORE), req=os.getAll();
-    let added=0, failure;
-    tx.oncomplete=()=>{db.close();resolve(added);};
+    let added=0,repaired=0,failure;
+    tx.oncomplete=()=>{db.close();resolve({added,repaired});};
     tx.onabort=()=>{db.close();reject(failure||tx.error||Error('restore aborted'));};
     req.onsuccess=()=>{
       try{
         const known=new Set(req.result.map(filmBackupIdentity));
+        for(const old of req.result){
+          const repair=repairs.get(old.id);
+          if(!repair||filmBackupIdentity(old)!==repair.key)continue;
+          const fresh=incoming.get(repair.key);
+          const fields=repair.fields.filter(k=>old[k] instanceof Blob&&old[k].type===fresh[k].type);
+          if(!fields.length)continue;
+          for(const k of fields)old[k]=fresh[k];
+          os.put(old);
+          repaired++;
+        }
         for(const row of rows){
           const key=filmBackupIdentity(row);
           if(known.has(key))continue;
@@ -2905,10 +2946,9 @@ $('film-restore-file').onchange=async event=>{
       filmBackupMsg('This is not a complete Camera backup. Choose a Filmstrip backup made in this app.');
       return;
     }
-    if(!window.confirm('Restore this Filmstrip backup? Existing photos and edits will be kept.')){filmBackupMsg('Restore cancelled.');return;}
-    const added=await restoreFilmRows(rows);
-    const skipped=rows.length-added;
-    filmBackupMsg('Restored '+added+' '+(added===1?'shot':'shots')+'.'+(skipped?' Already in Filmstrip: '+skipped+'.':''));
+    if(!window.confirm('Restore this Filmstrip backup? Existing photos and edits will be kept. Unreadable photos can be repaired from a matching backup.')){filmBackupMsg('Restore cancelled.');return;}
+    const {added,repaired}=await restoreFilmRows(rows);
+    filmBackupMsg('Restored '+added+' '+(added===1?'shot':'shots')+'.'+(repaired?' Repaired '+repaired+'.':'')+(rows.length===added?'':' Matching entries were not duplicated.'));
     const message=filmBackupStatus.textContent;
     if($('gallery-modal').hidden)toast(message,4000);else await renderGallery();
     refreshFilmstripBadge();
